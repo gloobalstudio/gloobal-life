@@ -1,45 +1,22 @@
-# THERA STUDIO — Design Digital & IA Generativa
+# Gloobal Life
 
-> Site da *THERA STUDIO*, estúdio de Design Gráfico e Digital, Animação, CGI e IA Generativa, fundado em 2023.
+> Site oficial e política de privacidade do aplicativo **Gloobal Life**.
 
-🔗 *Live:* https://corporativothera.github.io/thera/
-
-⚠️ **Status: Beta** — o site está em fase de testes.
+🔗 **Site:** https://gloobalstudio.github.io/gloobal-life/
 
 ---
 
-## Sobre o projeto
+## Sobre o aplicativo
 
-Site single-page criado para apresentar os serviços da THERA STUDIO, com hero animado, showcase de trabalhos criados com IA generativa, galeria de portfólio, seção de serviços e contato direto via WhatsApp.
+O **Gloobal Life** é um aplicativo de saúde e bem-estar que reúne a vida inteira num só lugar: agenda, listas, notas, finanças, trabalho, saúde e muito mais, com conta sincronizada na nuvem e conexão com agentes de inteligência artificial.
 
-## Stack & Ferramentas
+## Sobre este repositório
 
-O projeto foi construído combinando IA generativa de código e design com refinamento manual:
+Este repositório hospeda a página pública do Gloobal Life, com a apresentação do aplicativo, os planos e a política de privacidade, publicada via GitHub Pages.
 
-- **Kimi** — geração inicial da estrutura total do site (React + TanStack Start)
-- **Lovable** — apoio na geração, ajuste de código e implementação de novos recursos.
-- **Claude (Anthropic)** — Análise técnica
-- **HTML, CSS e JavaScript** — mais de 2.000 linhas de código no total
-- **Base64** — todas as imagens do site são embutidas diretamente no HTML (`data:` URI), tornando o projeto um **arquivo único e portátil**, sem dependências externas de storage/CDN
-- **GitHub Pages** — hospedagem estática do site
-
-## Estrutura do site
-
-- Header com toggle de tema (claro/escuro)
-- Hero com chamada principal e eventos em destaque
-- Marquee de marcas parceiras
-- Seção "Sobre a THERA"
-- Showcase de personagens e artes criadas com IA generativa
-- Galeria de portfólio
-- Grid de serviços (Design Gráfico & Digital, IA Generativa, Vídeo & Animação, CGI & 3D, Sites & Experiências Digitais, Arte Generativa & Experimental)
-- CTA final com contato via WhatsApp
-- Rodapé completo
-
-## Contato
-
-- 📧 corporativo.thera@gmail.com
-- 📱 [WhatsApp](https://wa.me/5511914334233)
+- **Tecnologia:** HTML, CSS e JavaScript em arquivo único
+- **Hospedagem:** GitHub Pages
 
 ---
 
-<p align="center">© 2026 THERA STUDIO — Todos os direitos reservados</p>
+<p align="center">© 2026 Gloobal Studio — Todos os direitos reservados</p>
