@@ -1,0 +1,467 @@
+// =====================================================================
+// Catfy — Edge Function MCP (Supabase / Deno), sem dependências externas
+// =====================================================================
+// ESTADO: código pronto para publicar no projeto Supabase separado
+// do Catfy (São Paulo). A migration e esta função ainda precisam ser
+// aplicadas/publicadas nesse projeto; o projeto do Gloobal Life não
+// deve ser usado.
+//
+// O que ela faz, honestamente:
+//   * Expõe as ferramentas MCP do Catfy por Streamable HTTP
+//     (JSON-RPC 2.0, sem estado, sem SSE): initialize, ping,
+//     tools/list e tools/call — os mesmos nomes/ações já definidos no
+//     aplicativo (McpTools.kt / AgentCommands.kt).
+//   * Autentica pelo token revogável do usuário (Authorization:
+//     Bearer catfy_mcp_...), comparando só o SHA-256 guardado em
+//     public.mcp_tokens. O token puro nunca é gravado nem logado.
+//   * Conectar já entra com TODAS as capacidades padrão, sem
+//     permissão separada nem escopo: a segurança é o token revogável
+//     da própria conta.
+//   * tools/call de ação NÃO toca música nenhuma: enfileira o
+//     comando em public.mcp_commands com expiração de 10 minutos.
+//     Quem executa é o aplicativo no aparelho, ao consumir a fila. A
+//     resposta diz isso ("enfileirado", nunca "tocando").
+//   * Consultas (tocando agora, biblioteca, histórico, estatísticas)
+//     respondem pelo ÚLTIMO ESTADO SINCRONIZADO da conta nas tabelas,
+//     nunca por leitura ao vivo do celular.
+//
+// Limitações declaradas:
+//   * OAuth NÃO está implementado. Clientes MCP que aceitam token
+//     (ex.: Muse/Claude com cabeçalho) funcionam; clientes que exigem
+//     descoberta OAuth (ex.: conectores do ChatGPT) não conectam até
+//     existir um servidor de autorização — isso é trabalho futuro,
+//     não um detalhe escondido.
+//   * Sem SSE/streaming: GET responde 405. Notificações do servidor
+//     para o cliente não existem nesta versão.
+//   * Limite de taxa é por instância (memória local da função): freia
+//     abuso óbvio, não é uma garantia global.
+//   * CORS aberto (*) porque a autenticação é por token no cabeçalho,
+//     sem cookies; nenhum dado é devolvido sem token válido.
+//
+// Variáveis de ambiente (injetadas automaticamente pelo Supabase nas
+// Edge Functions; não criar segredo manual com estes nomes):
+//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// A service_role ignora RLS — por isso ela vive só aqui, no servidor,
+// e JAMAIS pode ir para o aplicativo.
+// =====================================================================
+
+const PROTOCOL_VERSION = "2025-03-26";
+const COMMAND_TTL_MINUTES = 10;
+const RATE_LIMIT_PER_MINUTE = 30;
+
+type ToolDef = {
+  name: string;
+  description: string;
+  action: string;
+  needsQuery: boolean;
+};
+
+// Mesmos nomes/ações do aplicativo (McpTools.kt) — um contrato só.
+const TOOLS: ToolDef[] = [
+  { name: "tocar_musica", description: "Enfileira tocar uma música pelo nome.", action: "play", needsQuery: true },
+  { name: "tocar_artista", description: "Enfileira tocar músicas de um artista pelo nome.", action: "play_artist", needsQuery: true },
+  { name: "tocar_album", description: "Enfileira tocar um álbum pelo nome.", action: "play_album", needsQuery: true },
+  { name: "tocar_playlist", description: "Enfileira tocar uma playlist pelo nome.", action: "play_playlist", needsQuery: true },
+  { name: "pausar", description: "Enfileira pausar a música atual.", action: "pause", needsQuery: false },
+  { name: "continuar", description: "Enfileira continuar a música pausada.", action: "resume", needsQuery: false },
+  { name: "proxima_musica", description: "Enfileira pular para a próxima música da fila.", action: "next", needsQuery: false },
+  { name: "musica_anterior", description: "Enfileira voltar para a música anterior da fila.", action: "previous", needsQuery: false },
+  { name: "curtir_atual", description: "Enfileira curtir a música que está tocando.", action: "like", needsQuery: false },
+  { name: "descurtir_atual", description: "Enfileira remover a curtida da música atual.", action: "unlike", needsQuery: false },
+  { name: "adicionar_a_fila", description: "Enfileira adicionar uma música ao fim da fila.", action: "queue_add", needsQuery: true },
+  { name: "tocar_a_seguir", description: "Enfileira colocar uma música para tocar a seguir.", action: "queue_next", needsQuery: true },
+  { name: "criar_playlist", description: "Enfileira criar uma playlist com o nome informado.", action: "create_playlist", needsQuery: true },
+  { name: "adicionar_a_playlist", description: "Enfileira adicionar música a uma playlist. Consulta: 'playlist | música'.", action: "playlist_add", needsQuery: true },
+  { name: "buscar", description: "Enfileira abrir a busca do Catfy com a consulta.", action: "search", needsQuery: true },
+  { name: "tocando_agora", description: "Consulta a última faixa sincronizada da conta (não é leitura ao vivo do celular).", action: "now_playing", needsQuery: false },
+  { name: "ver_biblioteca", description: "Consulta curtidas e playlists sincronizadas da conta.", action: "library", needsQuery: false },
+  { name: "ver_historico", description: "Consulta o histórico de escuta sincronizado.", action: "history", needsQuery: false },
+  { name: "ver_estatisticas", description: "Consulta estatísticas de escuta sincronizadas.", action: "stats", needsQuery: false },
+];
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "authorization, content-type, mcp-protocol-version, mcp-session-id",
+  "Access-Control-Expose-Headers": "mcp-protocol-version",
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+  });
+}
+
+function rpcError(
+  id: unknown,
+  code: number,
+  message: string,
+  status = 200,
+): Response {
+  return jsonResponse(
+    { jsonrpc: "2.0", id: id ?? null, error: { code, message } },
+    status,
+  );
+}
+
+function rpcResult(id: unknown, result: unknown): Response {
+  return jsonResponse({ jsonrpc: "2.0", id: id ?? null, result });
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+type McpTokenRow = {
+  id: string;
+  user_id: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+};
+
+// Limite de taxa simples por token, em memória da instância.
+const rateBuckets = new Map<string, { windowStart: number; count: number }>();
+function rateLimited(tokenId: string): boolean {
+  const now = Date.now();
+  const bucket = rateBuckets.get(tokenId);
+  if (!bucket || now - bucket.windowStart >= 60_000) {
+    rateBuckets.set(tokenId, { windowStart: now, count: 1 });
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_LIMIT_PER_MINUTE;
+}
+
+function supabaseEnv(): { url: string; serviceKey: string } | null {
+  const url = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return null;
+  return { url, serviceKey };
+}
+
+async function restRequest(
+  env: { url: string; serviceKey: string },
+  path: string,
+  init: RequestInit,
+): Promise<Response> {
+  return fetch(`${env.url}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: env.serviceKey,
+      Authorization: `Bearer ${env.serviceKey}`,
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+}
+
+async function authenticate(
+  env: { url: string; serviceKey: string },
+  req: Request,
+): Promise<McpTokenRow | null> {
+  const header = req.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match) return null;
+  const token = match[1].trim();
+  if (!token.startsWith("catfy_mcp_") || token.length < 32) return null;
+
+  const hash = await sha256Hex(token);
+  const res = await restRequest(
+    env,
+    `mcp_tokens?token_hash=eq.${hash}` +
+      `&select=id,user_id,expires_at,revoked_at&limit=1`,
+    { method: "GET" },
+  );
+  if (!res.ok) return null;
+  const rows = (await res.json()) as McpTokenRow[];
+  const row = rows[0];
+  if (!row) return null;
+  if (row.revoked_at) return null;
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) return null;
+  return row;
+}
+
+function toolSchema(tool: ToolDef): Record<string, unknown> {
+  const properties: Record<string, unknown> = {};
+  if (tool.needsQuery) {
+    properties.consulta = {
+      type: "string",
+      description: "Consulta da ferramenta (nome, ou 'playlist | música').",
+    };
+  }
+  return {
+    name: tool.name,
+    description: tool.description,
+    inputSchema: {
+      type: "object",
+      properties,
+      ...(tool.needsQuery ? { required: ["consulta"] } : {}),
+      additionalProperties: false,
+    },
+  };
+}
+
+
+const QUERY_ACTIONS = new Set(["now_playing", "library", "history", "stats"]);
+
+async function selectRows(
+  env: { url: string; serviceKey: string },
+  path: string,
+): Promise<Record<string, unknown>[] | null> {
+  const res = await restRequest(env, path, { method: "GET" });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : null;
+}
+
+function trackLabel(data: unknown, ref: unknown): string {
+  const d = (data ?? {}) as Record<string, unknown>;
+  const track = (d.track ?? d) as Record<string, unknown>;
+  const title = typeof track.title === "string" ? track.title : "";
+  const artist = track.artist as Record<string, unknown> | string | undefined;
+  const artistName = typeof artist === "string"
+    ? artist
+    : typeof artist?.name === "string" ? artist.name : "";
+  if (title && artistName) return `${title} — ${artistName}`;
+  return title || String(ref ?? "faixa sincronizada");
+}
+
+// Consultas pelo último estado sincronizado da conta. Sem migration/
+// sync, a tabela não existe ou está vazia e a resposta diz isso —
+// nunca inventa tocando agora, biblioteca, histórico ou número.
+async function handleQuery(
+  env: { url: string; serviceKey: string },
+  token: McpTokenRow,
+  id: unknown,
+  tool: ToolDef,
+): Promise<Response> {
+  const uid = encodeURIComponent(token.user_id);
+  const note = " (último estado sincronizado da conta, não leitura ao vivo do celular)";
+  let text = "";
+  let structured: Record<string, unknown> = { source: "synced" };
+  if (tool.action === "now_playing" || tool.action === "history") {
+    const limit = tool.action === "now_playing" ? 1 : 20;
+    const rows = await selectRows(env,
+      `listening_history?user_id=eq.${uid}&deleted_at=is.null` +
+      `&select=track_ref,play_count,last_played_at,data` +
+      `&order=last_played_at.desc.nullslast&limit=${limit}`);
+    if (rows === null) {
+      text = "Histórico sincronizado ainda indisponível: a migration/sincronização do servidor do Catfy ainda não foi aplicada.";
+    } else if (rows.length === 0) {
+      text = `Nada sincronizado ainda${note}.`;
+    } else if (tool.action === "now_playing") {
+      text = `Última faixa sincronizada: ${trackLabel(rows[0].data, rows[0].track_ref)}${note}.`;
+      structured = { ...structured, last_track: trackLabel(rows[0].data, rows[0].track_ref), last_played_at: rows[0].last_played_at ?? null };
+    } else {
+      const items = rows.map((r) => trackLabel(r.data, r.track_ref));
+      text = `Histórico sincronizado${note}:\n` + items.map((t) => `- ${t}`).join("\n");
+      structured = { ...structured, history: items };
+    }
+  } else if (tool.action === "library") {
+    const liked = await selectRows(env,
+      `liked_tracks?user_id=eq.${uid}&deleted_at=is.null&select=track_ref,data&order=liked_at.desc&limit=50`);
+    const playlists = await selectRows(env,
+      `playlists?user_id=eq.${uid}&deleted_at=is.null&select=id,name&order=updated_at.desc&limit=50`);
+    if (liked === null || playlists === null) {
+      text = "Biblioteca sincronizada ainda indisponível: a migration/sincronização do servidor do Catfy ainda não foi aplicada.";
+    } else {
+      const likedLabels = liked.map((r) => trackLabel(r.data, r.track_ref));
+      const names = playlists.map((r) => String(r.name ?? ""));
+      text = `Biblioteca sincronizada${note}: ${likedLabels.length} curtida(s) mostrada(s), ${names.length} playlist(s).` +
+        (names.length ? `\nPlaylists: ${names.join(", ")}` : "") +
+        (likedLabels.length ? `\nCurtidas recentes:\n` + likedLabels.slice(0, 10).map((t) => `- ${t}`).join("\n") : "");
+      structured = { ...structured, liked: likedLabels, playlists: names };
+    }
+  } else {
+    const rows = await selectRows(env,
+      `listening_history?user_id=eq.${uid}&deleted_at=is.null&select=play_count,completed_count&limit=1000`);
+    const liked = await selectRows(env,
+      `liked_tracks?user_id=eq.${uid}&deleted_at=is.null&select=id&limit=1000`);
+    const playlists = await selectRows(env,
+      `playlists?user_id=eq.${uid}&deleted_at=is.null&select=id&limit=1000`);
+    if (rows === null || liked === null || playlists === null) {
+      text = "Estatísticas sincronizadas ainda indisponíveis: a migration/sincronização do servidor do Catfy ainda não foi aplicada.";
+    } else {
+      const plays = rows.reduce((a, r) => a + (Number(r.play_count) || 0), 0);
+      const completed = rows.reduce((a, r) => a + (Number(r.completed_count) || 0), 0);
+      text = `Estatísticas sincronizadas${note}: ${plays} reprodução(ões), ${completed} concluída(s), ${liked.length} curtida(s), ${playlists.length} playlist(s).`;
+      structured = { ...structured, plays, completed, liked: liked.length, playlists: playlists.length };
+    }
+  }
+  return rpcResult(id, {
+    content: [{ type: "text", text }],
+    structuredContent: structured,
+    isError: false,
+  });
+}
+
+async function handleToolsCall(
+  env: { url: string; serviceKey: string },
+  token: McpTokenRow,
+  id: unknown,
+  params: Record<string, unknown>,
+): Promise<Response> {
+  const name = typeof params.name === "string" ? params.name : "";
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) return rpcError(id, -32602, `Ferramenta desconhecida: ${name}`);
+
+  // Sem escopo/permissão separada: token válido da própria conta já
+  // entra com todas as capacidades padrão.
+  const args = (params.arguments ?? {}) as Record<string, unknown>;
+  const query =
+    typeof args.consulta === "string" ? args.consulta.trim().slice(0, 300) : "";
+  if (tool.needsQuery && !query) {
+    return rpcError(id, -32602, "Informe 'consulta'.");
+  }
+
+  if (rateLimited(token.id)) {
+    return rpcError(id, -32002, "Muitos comandos em pouco tempo. Aguarde um minuto.");
+  }
+
+  if (QUERY_ACTIONS.has(tool.action)) {
+    return handleQuery(env, token, id, tool);
+  }
+
+  const expiresAt = new Date(
+    Date.now() + COMMAND_TTL_MINUTES * 60_000,
+  ).toISOString();
+
+  const insert = await restRequest(env, "mcp_commands", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({
+      user_id: token.user_id,
+      token_id: token.id,
+      action: tool.action,
+      query,
+      status: "pending",
+      expires_at: expiresAt,
+    }),
+  });
+  if (!insert.ok) {
+    // Nunca devolver detalhe interno do banco ao cliente MCP.
+    return rpcError(id, -32603, "Não foi possível enfileirar o comando agora.");
+  }
+  const inserted = (await insert.json()) as Array<{ id: string }>;
+  const commandId = inserted[0]?.id ?? null;
+
+  // Carimbo de último uso: melhor esforço, falha aqui não invalida o comando.
+  restRequest(env, `mcp_tokens?id=eq.${token.id}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ last_used_at: new Date().toISOString() }),
+  }).catch(() => {});
+
+  const text =
+    `Comando enfileirado no Catfy: ${tool.name}` +
+    (query ? ` "${query}"` : "") +
+    `. Ele expira em ${COMMAND_TTL_MINUTES} minutos e só executa ` +
+    `quando o aplicativo no aparelho consumir a fila — ainda não ` +
+    `foi executado.`;
+
+  return rpcResult(id, {
+    content: [{ type: "text", text }],
+    structuredContent: {
+      command_id: commandId,
+      action: tool.action,
+      query,
+      status: "pending",
+      expires_at: expiresAt,
+    },
+    isError: false,
+  });
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+  if (req.method !== "POST") {
+    // Sem SSE nesta versão: clientes Streamable HTTP devem usar POST.
+    return jsonResponse(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32000, message: "Método não suportado; use POST." },
+      },
+      405,
+    );
+  }
+
+  const env = supabaseEnv();
+  if (!env) {
+    return rpcError(null, -32603, "Servidor Catfy ainda não configurado.", 500);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return rpcError(null, -32700, "JSON inválido.", 400);
+  }
+
+  const id = body.id ?? null;
+  const method = typeof body.method === "string" ? body.method : "";
+  const params = (body.params ?? {}) as Record<string, unknown>;
+  const isNotification = body.id === undefined;
+
+  // Autenticação antes de qualquer método (inclusive initialize):
+  // sem token válido, nem a lista de ferramentas é revelada.
+  const token = await authenticate(env, req);
+  if (!token) {
+    const res = rpcError(
+      id,
+      -32001,
+      "Token MCP do Catfy ausente, inválido, expirado ou revogado.",
+      401,
+    );
+    res.headers.set("WWW-Authenticate", 'Bearer realm="catfy-mcp"');
+    return res;
+  }
+
+  switch (method) {
+    case "initialize": {
+      const requested =
+        typeof params.protocolVersion === "string"
+          ? params.protocolVersion
+          : PROTOCOL_VERSION;
+      return rpcResult(id, {
+        // Devolve a versão pedida pelo cliente quando ela é conhecida
+        // por ele; o comportamento usado aqui é o subconjunto estável
+        // (initialize/ping/tools) comum às revisões recentes.
+        protocolVersion: requested,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "catfy-mcp", version: "0.1.0" },
+        instructions:
+          "Todas as capacidades padrão do Catfy ao conectar, sem " +
+          "permissão separada. Ações enfileiram comando com expiração " +
+          "de 10 minutos e o aplicativo no aparelho executa ao " +
+          "consumir a fila; nunca afirme que já tocou só porque foi " +
+          "enfileirado. Consultas respondem pelo último estado " +
+          "sincronizado da conta, não ao vivo do celular.",
+      });
+    }
+    case "notifications/initialized":
+    case "notifications/cancelled":
+      return new Response(null, { status: 202, headers: CORS_HEADERS });
+    case "ping":
+      return rpcResult(id, {});
+    case "tools/list":
+      return rpcResult(id, { tools: TOOLS.map(toolSchema) });
+    case "tools/call":
+      return handleToolsCall(env, token, id, params);
+    default:
+      if (isNotification) {
+        return new Response(null, { status: 202, headers: CORS_HEADERS });
+      }
+      return rpcError(id, -32601, `Método desconhecido: ${method}`);
+  }
+});

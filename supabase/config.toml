@@ -1,0 +1,13 @@
+# Configuração da CLI do Supabase para o projeto SEPARADO do Catfy.
+# ESTADO: nenhum projeto foi criado; "catfy" abaixo é só um marcador.
+# Ao ligar a CLI ao projeto real (`supabase link --project-ref <ref>`),
+# este valor é substituído pela referência verdadeira do projeto.
+project_id = "catfy"
+
+# A função MCP autentica pelo token revogável do usuário (hash em
+# public.mcp_tokens), não por JWT do Supabase Auth — por isso
+# verify_jwt fica desligado NESTA função. Sem token válido ela
+# responde 401 e não revela nem a lista de ferramentas.
+# OAuth não está implementado (limitação declarada no README).
+[functions.catfy-mcp]
+verify_jwt = false
