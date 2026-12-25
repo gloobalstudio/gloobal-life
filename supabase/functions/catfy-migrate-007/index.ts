@@ -119,7 +119,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   });
   try {
     const verification = await sql.begin(async (tx) => {
-      await tx.unsafe(migrationSql);
+      // .simple(): protocolo simples do Postgres, o único que aceita
+      // vários comandos numa chamada (a migration inteira).
+      await tx.unsafe(migrationSql).simple();
       const rows = await tx`
         select
           (select count(*)::int from auth.users) as users,
