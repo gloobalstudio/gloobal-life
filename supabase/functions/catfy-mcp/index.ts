@@ -143,7 +143,7 @@ function rateLimited(tokenId: string): boolean {
   return bucket.count > RATE_LIMIT_PER_MINUTE;
 }
 
-type SupabaseEnv = SupabaseEnv;
+type SupabaseEnv = { url: string; serviceKey: string };
 
 function secretKeyFromJson(raw: string | undefined): string | null {
   const value = raw?.trim();
