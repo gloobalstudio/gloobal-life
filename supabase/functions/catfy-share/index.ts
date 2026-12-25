@@ -2,7 +2,8 @@
 //
 // Quem tem o aplicativo abre direto pelo intent filter https do
 // Android e nem vê esta página. Quem não tem (ou o navegador
-// interceptou) vê: botão "Abrir no Catfy" (catfy://...) e botão
+// interceptou) vê: botão "Abrir no Catfy" (intent Android com
+// pacote br.rabbitfi.app e reserva para o download) e botão
 // "Baixar o Catfy" com o endereço de app_config.download_url
 // (o mesmo link de atualização do aplicativo). Sem login, sem
 // dado de conta: só o código/destino que já estava no link.
@@ -59,12 +60,24 @@ async function downloadUrl(): Promise<string> {
   }
 }
 
+// intent:// do Chrome/Android: abre o pacote do Catfy direto e,
+// sem o aplicativo, cai na página de download em vez de erro.
+function androidIntentLink(appLink: string, download: string): string {
+  const rest = appLink.replace(/^catfy:\/\//, "");
+  const fallback = download
+    ? `S.browser_fallback_url=${encodeURIComponent(download)};`
+    : "";
+  return `intent://${rest}#Intent;scheme=catfy;` +
+    `package=br.rabbitfi.app;${fallback}end`;
+}
+
 function page(opts: {
   title: string;
   subtitle: string;
   appLink: string;
   download: string;
 }): Response {
+  const intentLink = androidIntentLink(opts.appLink, opts.download);
   const downloadButton = opts.download
     ? `<a class="baixar" href="${esc(opts.download)}">Baixar o Catfy</a>`
     : `<p class="aviso">O download do Catfy ainda não foi publicado neste endereço. Peça o aplicativo a quem compartilhou com você.</p>`;
@@ -93,13 +106,16 @@ function page(opts: {
   <div class="gato" aria-hidden="true">🐱</div>
   <h1>${esc(opts.title)}</h1>
   <p>${esc(opts.subtitle)}</p>
-  <a class="abrir" href="${esc(opts.appLink)}">Abrir no Catfy</a>
+  <a class="abrir" href="${esc(intentLink)}">Abrir no Catfy</a>
   ${downloadButton}
 </main>
 <script>
   // Com o aplicativo instalado, tenta abrir direto uma vez; se a
   // pessoa ficar nesta página, os botões continuam aqui.
-  setTimeout(function(){ window.location.href = ${JSON.stringify(opts.appLink)}; }, 350);
+  var target = /Android/i.test(navigator.userAgent)
+    ? ${JSON.stringify(intentLink)}
+    : ${JSON.stringify(opts.appLink)};
+  setTimeout(function(){ window.location.href = target; }, 350);
 </script>
 </body>
 </html>`;
