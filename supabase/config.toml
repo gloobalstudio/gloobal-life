@@ -8,6 +8,14 @@ project_id = "catfy"
 # public.mcp_tokens), não por JWT do Supabase Auth — por isso
 # verify_jwt fica desligado NESTA função. Sem token válido ela
 # responde 401 e não revela nem a lista de ferramentas.
-# OAuth não está implementado (limitação declarada no README).
+# OAuth de agentes: a catfy-mcp aceita token manual por assistente e
+# access token OAuth; a descoberta aponta para a catfy-oauth.
 [functions.catfy-mcp]
+verify_jwt = false
+
+# Servidor de autorização OAuth (descoberta/registro/authorize PKCE/
+# token/refresh/revoke). Autentica pelo login da conta Catfy e pelos
+# códigos/tokens próprios (só hash no banco), não por JWT — por isso
+# verify_jwt também fica desligado NESTA função.
+[functions.catfy-oauth]
 verify_jwt = false

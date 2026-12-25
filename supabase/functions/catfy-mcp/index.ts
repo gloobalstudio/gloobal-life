@@ -12,9 +12,13 @@
 //     (JSON-RPC 2.0, sem estado, sem SSE): initialize, ping,
 //     tools/list e tools/call — os mesmos nomes/ações já definidos no
 //     aplicativo (McpTools.kt / AgentCommands.kt).
-//   * Autentica pelo token revogável do usuário (Authorization:
-//     Bearer catfy_mcp_...), comparando só o SHA-256 guardado em
-//     public.mcp_tokens. O token puro nunca é gravado nem logado.
+//   * Autentica pelo token revogável do usuário no cabeçalho de
+//     autorização, comparando só o SHA-256 guardado em
+//     public.mcp_tokens. Aceita os dois caminhos, separados por
+//     assistente: token manual gerado no aplicativo (catfy_mcp_,
+//     um ativo por Claude/Muse/GPT) e access token OAuth
+//     (catfy_oauth_, emitido pela função catfy-oauth). O token puro
+//     nunca é gravado nem logado.
 //   * Conectar já entra com TODAS as capacidades padrão, sem
 //     permissão separada nem escopo: a segurança é o token revogável
 //     da própria conta.
@@ -26,12 +30,19 @@
 //     respondem pelo ÚLTIMO ESTADO SINCRONIZADO da conta nas tabelas,
 //     nunca por leitura ao vivo do celular.
 //
+// OAuth (GPT/Claude/Muse colando só a URL https deste MCP):
+//   * GET .../catfy-mcp/.well-known/oauth-protected-resource devolve
+//     os metadados do recurso (RFC 9728) apontando para o emissor
+//     .../catfy-oauth; o 401 anuncia a descoberta para o cliente
+//     encontrar o servidor de autorização sozinho.
+//     resource_metadata para o cliente descobrir sozinho.
+//   * O servidor de autorização é a função catfy-oauth (descoberta,
+//     registro dinâmico, authorize com PKCE, token, refresh, revoke).
+//   * Pré-requisito: migration 202612250002 aplicada e as duas
+//     funções publicadas; sem isso, o caminho OAuth não entra no ar
+//     (o token manual antigo continua aceito pelo select de reserva).
+//
 // Limitações declaradas:
-//   * OAuth NÃO está implementado. Clientes MCP que aceitam token
-//     (ex.: Muse/Claude com cabeçalho) funcionam; clientes que exigem
-//     descoberta OAuth (ex.: conectores do ChatGPT) não conectam até
-//     existir um servidor de autorização — isso é trabalho futuro,
-//     não um detalhe escondido.
 //   * Sem SSE/streaming: GET responde 405. Notificações do servidor
 //     para o cliente não existem nesta versão.
 //   * Limite de taxa é por instância (memória local da função): freia
@@ -52,8 +63,8 @@
 // concede explicitamente ao service_role as tabelas usadas aqui.
 // =====================================================================
 
-const FUNCTION_VERSION = "0.1.2";
-const FUNCTION_BUILD = "2026-12-25-auth-bearer-apikey-1";
+const FUNCTION_VERSION = "0.2.0";
+const FUNCTION_BUILD = "2026-12-25-assistants-oauth-1";
 const PROTOCOL_VERSION = "2025-03-26";
 const COMMAND_TTL_MINUTES = 10;
 const RATE_LIMIT_PER_MINUTE = 30;
@@ -90,7 +101,7 @@ const TOOLS: ToolDef[] = [
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
     "authorization, content-type, mcp-protocol-version, mcp-session-id",
   "Access-Control-Expose-Headers":
@@ -136,6 +147,9 @@ type McpTokenRow = {
   user_id: string;
   expires_at: string | null;
   revoked_at: string | null;
+  assistant?: string | null;
+  kind?: string | null;
+  oauth_grant_id?: string | null;
 };
 
 // Limite de taxa simples por token, em memória da instância.
@@ -287,19 +301,30 @@ async function authenticate(
   // Aceita aspas acidentais de configuração do cliente MCP, mas o hash
   // continua sendo exatamente o SHA-256 UTF-8 do token gerado no app.
   const token = match[1].trim().replace(/^(["'])(.*)\1$/, "$2").trim();
-  if (!token.startsWith("catfy_mcp_") || token.length < 32) {
+  const isManual = token.startsWith("catfy_mcp_");
+  const isOauth = token.startsWith("catfy_oauth_");
+  if ((!isManual && !isOauth) || token.length < 32) {
     return { kind: "invalid" };
   }
 
   const hash = await sha256Hex(token);
-  let res: Response;
-  try {
-    res = await restRequest(
+  const lookup = (columns: string) =>
+    restRequest(
       env,
       `mcp_tokens?token_hash=eq.${encodeURIComponent(hash)}` +
-        `&select=id,user_id,expires_at,revoked_at&limit=1`,
+        `&select=${columns}&limit=1`,
       { method: "GET" },
     );
+  let res: Response;
+  try {
+    res = await lookup(
+      "id,user_id,expires_at,revoked_at,assistant,kind,oauth_grant_id",
+    );
+    if (!res.ok && isManual) {
+      // Reserva pré-migration 202612250002: sem as colunas novas o
+      // token manual antigo continua valendo; OAuth exige a migration.
+      res = await lookup("id,user_id,expires_at,revoked_at");
+    }
   } catch {
     console.error("catfy-mcp autenticação falhou: PostgREST inacessível");
     return { kind: "unavailable" };
@@ -324,6 +349,28 @@ async function authenticate(
   if (row.revoked_at) return { kind: "invalid" };
   if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
     return { kind: "invalid" };
+  }
+  if (isOauth && row.kind !== "oauth") return { kind: "invalid" };
+  if (row.oauth_grant_id) {
+    // Cinto e suspensório: o trigger da migration já revoga os
+    // tokens da concessão, mas conferir a concessão aqui fecha a
+    // janela de qualquer caminho que revogue só a concessão.
+    try {
+      const grantRes = await restRequest(
+        env,
+        `oauth_grants?id=eq.${encodeURIComponent(row.oauth_grant_id)}` +
+          `&select=revoked_at&limit=1`,
+        { method: "GET" },
+      );
+      if (!grantRes.ok) return { kind: "unavailable" };
+      const grants = await grantRes.json().catch(() => null);
+      if (!Array.isArray(grants)) return { kind: "unavailable" };
+      if (grants.length === 0 || grants[0]?.revoked_at) {
+        return { kind: "invalid" };
+      }
+    } catch {
+      return { kind: "unavailable" };
+    }
   }
   return { kind: "ok", token: row };
 }
@@ -535,9 +582,53 @@ async function handleToolsCall(
   });
 }
 
+function protectedResourceMetadata(env: SupabaseEnv): Record<string, unknown> {
+  return {
+    resource: `${env.url}/functions/v1/catfy-mcp`,
+    authorization_servers: [`${env.url}/functions/v1/catfy-oauth`],
+    scopes_supported: ["catfy"],
+    bearer_methods_supported: ["header"],
+    resource_name: "Catfy",
+  };
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+  // Descoberta OAuth (RFC 9728): pública, sem dado de conta. Clientes
+  // como GPT/Claude/Muse chegam aqui pelo WWW-Authenticate do 401
+  // ou pelo caminho bem conhecido sob a URL do MCP.
+  const requestPath = new URL(req.url).pathname.replace(/\/+$/, "");
+  if (
+    req.method === "GET" &&
+    (requestPath.endsWith("/.well-known/oauth-protected-resource") ||
+      requestPath.endsWith("/.well-known/oauth-authorization-server"))
+  ) {
+    const env = supabaseEnv();
+    if (!env) {
+      return rpcError(null, -32603, "Servidor Catfy ainda não configurado.", 503);
+    }
+    if (requestPath.endsWith("/.well-known/oauth-protected-resource")) {
+      return jsonResponse(protectedResourceMetadata(env));
+    }
+    const issuer = `${env.url}/functions/v1/catfy-oauth`;
+    return jsonResponse({
+      issuer,
+      authorization_endpoint: `${issuer}/authorize`,
+      token_endpoint: `${issuer}/token`,
+      registration_endpoint: `${issuer}/register`,
+      revocation_endpoint: `${issuer}/revoke`,
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      code_challenge_methods_supported: ["S256"],
+      token_endpoint_auth_methods_supported: [
+        "none",
+        "client_secret_post",
+        "client_secret_basic",
+      ],
+      scopes_supported: ["catfy"],
+    });
   }
   if (req.method !== "POST") {
     // Sem SSE nesta versão: clientes Streamable HTTP devem usar POST.
@@ -592,7 +683,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       "Token MCP do Catfy ausente, inválido, expirado ou revogado.",
       401,
     );
-    res.headers.set("WWW-Authenticate", 'Bearer realm="catfy-mcp"');
+    const envForAuth = supabaseEnv();
+    const metadataUrl = envForAuth
+      ? `${envForAuth.url}/functions/v1/catfy-mcp/.well-known/oauth-protected-resource`
+      : "";
+    res.headers.set(
+      "WWW-Authenticate",
+      `Bearer realm="catfy-mcp", scope="catfy"` +
+        (metadataUrl ? `, resource_metadata="${metadataUrl}"` : ""),
+    );
     return res;
   }
   const token = auth.token;
