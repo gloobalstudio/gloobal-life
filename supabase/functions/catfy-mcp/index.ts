@@ -1,10 +1,11 @@
 // =====================================================================
 // Catfy — Edge Function MCP (Supabase / Deno), sem dependências externas
 // =====================================================================
-// ESTADO: código pronto para publicar no projeto Supabase separado
-// do Catfy (São Paulo). A migration e esta função ainda precisam ser
-// aplicadas/publicadas nesse projeto; o projeto do Gloobal Life não
-// deve ser usado.
+// ESTADO: código pronto para republicar no projeto Supabase separado
+// do Catfy (São Paulo), com verify_jwt=false. O projeto do Gloobal
+// Life não deve ser usado. NÃO existe segredo manual CATFY_MCP_TOKEN:
+// cada usuário apresenta o próprio token revogável e o banco guarda
+// somente o hash dele.
 //
 // O que ela faz, honestamente:
 //   * Expõe as ferramentas MCP do Catfy por Streamable HTTP
@@ -41,13 +42,17 @@
 // Variáveis de ambiente (injetadas automaticamente pelo Supabase nas
 // Edge Functions; não criar segredo manual com estes nomes):
 //   SUPABASE_URL, SUPABASE_SECRET_KEYS (JSON de chaves secretas novas)
+//   SUPABASE_SECRET_KEY (singular, reserva local/CLI)
 //   SUPABASE_SERVICE_ROLE_KEY (legado, só como reserva)
 // A chave secreta ignora RLS — por isso ela vive só aqui, no servidor,
 // e JAMAIS pode ir para o aplicativo. Chaves novas (sb_secret_...)
 // não são JWT: vão somente no cabeçalho apikey, nunca em
-// Authorization: Bearer.
+// Authorization: Bearer. Ignorar RLS não ignora GRANT: a migration
+// concede explicitamente ao service_role as tabelas usadas aqui.
 // =====================================================================
 
+const FUNCTION_VERSION = "0.1.1";
+const FUNCTION_BUILD = "2026-12-25-auth-diagnostics-1";
 const PROTOCOL_VERSION = "2025-03-26";
 const COMMAND_TTL_MINUTES = 10;
 const RATE_LIMIT_PER_MINUTE = 30;
@@ -87,7 +92,9 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers":
     "authorization, content-type, mcp-protocol-version, mcp-session-id",
-  "Access-Control-Expose-Headers": "mcp-protocol-version",
+  "Access-Control-Expose-Headers":
+    "mcp-protocol-version, x-catfy-mcp-build",
+  "X-Catfy-Mcp-Build": FUNCTION_BUILD,
 };
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -195,12 +202,25 @@ function secretKeyFromJson(raw: string | undefined): string | null {
   return null;
 }
 
+function usableServiceKey(value: string | null | undefined): string | null {
+  const key = value?.trim();
+  if (!key) return null;
+  // Chave secreta nova ou JWT legado service_role. Uma publishable/anon
+  // aqui faria toda autenticação falhar por RLS/grant; recusar cedo
+  // transforma esse erro de configuração em 503 diagnosticável.
+  if (key.startsWith("sb_secret_") || key.startsWith("eyJ")) return key;
+  return null;
+}
+
 function supabaseEnv(): SupabaseEnv | null {
-  const url = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
+  const url = Deno.env.get("SUPABASE_URL")
+    ?.trim()
+    .replace(/\/+$/, "")
+    .replace(/\/(?:rest|functions)\/v1$/, "");
   const serviceKey =
-    secretKeyFromJson(Deno.env.get("SUPABASE_SECRET_KEYS")) ??
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() ??
-    null;
+    usableServiceKey(secretKeyFromJson(Deno.env.get("SUPABASE_SECRET_KEYS"))) ??
+    usableServiceKey(Deno.env.get("SUPABASE_SECRET_KEY")) ??
+    usableServiceKey(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   if (!url || !serviceKey) return null;
   return { url, serviceKey };
 }
@@ -216,6 +236,11 @@ async function restRequest(
   // JWT de usuário, que esta função não usa nas chamadas internas.
   headers.delete("Authorization");
   headers.set("apikey", env.serviceKey);
+  headers.set("Accept", "application/json");
+  // Chaves sb_secret_ são recusadas quando o User-Agent parece de
+  // navegador. Identificar explicitamente esta chamada de servidor
+  // evita depender do User-Agent padrão do runtime.
+  headers.set("User-Agent", `catfy-mcp/${FUNCTION_VERSION} (Supabase Edge Function)`);
   if (!headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -225,30 +250,81 @@ async function restRequest(
   });
 }
 
+type AuthResult =
+  | { kind: "ok"; token: McpTokenRow }
+  | { kind: "invalid" }
+  | { kind: "unavailable" };
+
+async function logPostgrestFailure(
+  operation: string,
+  res: Response,
+): Promise<void> {
+  // Só status e código do PostgREST: nunca token, hash, chave, URL com
+  // filtro nem corpo integral. 42501 aqui normalmente é GRANT faltando
+  // para service_role; PGRST205 é tabela fora do schema exposto/cache.
+  let code = "sem_codigo";
+  try {
+    const body = (await res.clone().json()) as Record<string, unknown>;
+    if (typeof body.code === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(body.code)) {
+      code = body.code;
+    }
+  } catch {
+    // Mantém o diagnóstico mínimo acima.
+  }
+  console.error(
+    `catfy-mcp ${operation} falhou no PostgREST: HTTP ${res.status} ${code}`,
+  );
+}
+
 async function authenticate(
   env: SupabaseEnv,
   req: Request,
-): Promise<McpTokenRow | null> {
+): Promise<AuthResult> {
   const header = req.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  if (!match) return null;
-  const token = match[1].trim();
-  if (!token.startsWith("catfy_mcp_") || token.length < 32) return null;
+  if (!match) return { kind: "invalid" };
+  // Aceita aspas acidentais de configuração do cliente MCP, mas o hash
+  // continua sendo exatamente o SHA-256 UTF-8 do token gerado no app.
+  const token = match[1].trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+  if (!token.startsWith("catfy_mcp_") || token.length < 32) {
+    return { kind: "invalid" };
+  }
 
   const hash = await sha256Hex(token);
-  const res = await restRequest(
-    env,
-    `mcp_tokens?token_hash=eq.${hash}` +
-      `&select=id,user_id,expires_at,revoked_at&limit=1`,
-    { method: "GET" },
-  );
-  if (!res.ok) return null;
-  const rows = (await res.json()) as McpTokenRow[];
-  const row = rows[0];
-  if (!row) return null;
-  if (row.revoked_at) return null;
-  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) return null;
-  return row;
+  let res: Response;
+  try {
+    res = await restRequest(
+      env,
+      `mcp_tokens?token_hash=eq.${encodeURIComponent(hash)}` +
+        `&select=id,user_id,expires_at,revoked_at&limit=1`,
+      { method: "GET" },
+    );
+  } catch {
+    console.error("catfy-mcp autenticação falhou: PostgREST inacessível");
+    return { kind: "unavailable" };
+  }
+  if (!res.ok) {
+    await logPostgrestFailure("autenticação", res);
+    return { kind: "unavailable" };
+  }
+
+  let rows: unknown;
+  try {
+    rows = await res.json();
+  } catch {
+    console.error("catfy-mcp autenticação falhou: resposta inválida do PostgREST");
+    return { kind: "unavailable" };
+  }
+  if (!Array.isArray(rows)) return { kind: "unavailable" };
+  const row = rows[0] as McpTokenRow | undefined;
+  if (!row || typeof row.id !== "string" || typeof row.user_id !== "string") {
+    return { kind: "invalid" };
+  }
+  if (row.revoked_at) return { kind: "invalid" };
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
+    return { kind: "invalid" };
+  }
+  return { kind: "ok", token: row };
 }
 
 function toolSchema(tool: ToolDef): Record<string, unknown> {
@@ -278,9 +354,18 @@ async function selectRows(
   env: SupabaseEnv,
   path: string,
 ): Promise<Record<string, unknown>[] | null> {
-  const res = await restRequest(env, path, { method: "GET" });
-  if (!res.ok) return null;
-  const rows = await res.json();
+  let res: Response;
+  try {
+    res = await restRequest(env, path, { method: "GET" });
+  } catch {
+    console.error("catfy-mcp consulta falhou: PostgREST inacessível");
+    return null;
+  }
+  if (!res.ok) {
+    await logPostgrestFailure("consulta", res);
+    return null;
+  }
+  const rows = await res.json().catch(() => null);
   return Array.isArray(rows) ? rows : null;
 }
 
@@ -396,19 +481,26 @@ async function handleToolsCall(
     Date.now() + COMMAND_TTL_MINUTES * 60_000,
   ).toISOString();
 
-  const insert = await restRequest(env, "mcp_commands", {
-    method: "POST",
-    headers: { Prefer: "return=representation" },
-    body: JSON.stringify({
-      user_id: token.user_id,
-      token_id: token.id,
-      action: tool.action,
-      query,
-      status: "pending",
-      expires_at: expiresAt,
-    }),
-  });
+  let insert: Response;
+  try {
+    insert = await restRequest(env, "mcp_commands", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        user_id: token.user_id,
+        token_id: token.id,
+        action: tool.action,
+        query,
+        status: "pending",
+        expires_at: expiresAt,
+      }),
+    });
+  } catch {
+    console.error("catfy-mcp fila falhou: PostgREST inacessível");
+    return rpcError(id, -32603, "Não foi possível enfileirar o comando agora.");
+  }
   if (!insert.ok) {
+    await logPostgrestFailure("fila", insert);
     // Nunca devolver detalhe interno do banco ao cliente MCP.
     return rpcError(id, -32603, "Não foi possível enfileirar o comando agora.");
   }
@@ -453,6 +545,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         jsonrpc: "2.0",
         id: null,
         error: { code: -32000, message: "Método não suportado; use POST." },
+        // Marcador público, sem dado de conta: permite confirmar que o
+        // deploy ativo é exatamente este arquivo, e não uma versão
+        // divergente colada no painel.
+        server: { name: "catfy-mcp", version: FUNCTION_VERSION, build: FUNCTION_BUILD },
       },
       405,
     );
@@ -476,9 +572,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const isNotification = body.id === undefined;
 
   // Autenticação antes de qualquer método (inclusive initialize):
-  // sem token válido, nem a lista de ferramentas é revelada.
-  const token = await authenticate(env, req);
-  if (!token) {
+  // sem token válido, nem a lista de ferramentas é revelada. Falha
+  // interna de env/PostgREST/grant é 503, nunca disfarçada de token
+  // inválido: foi esse mascaramento que dificultou o diagnóstico.
+  const auth = await authenticate(env, req);
+  if (auth.kind === "unavailable") {
+    return rpcError(
+      id,
+      -32603,
+      "Servidor Catfy temporariamente indisponível para validar o token.",
+      503,
+    );
+  }
+  if (auth.kind === "invalid") {
     const res = rpcError(
       id,
       -32001,
@@ -488,6 +594,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     res.headers.set("WWW-Authenticate", 'Bearer realm="catfy-mcp"');
     return res;
   }
+  const token = auth.token;
 
   switch (method) {
     case "initialize": {
@@ -501,7 +608,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // (initialize/ping/tools) comum às revisões recentes.
         protocolVersion: requested,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "catfy-mcp", version: "0.1.0" },
+        serverInfo: {
+          name: "catfy-mcp",
+          version: FUNCTION_VERSION,
+          build: FUNCTION_BUILD,
+        },
         instructions:
           "Todas as capacidades padrão do Catfy ao conectar, sem " +
           "permissão separada. Ações enfileiram comando com expiração " +

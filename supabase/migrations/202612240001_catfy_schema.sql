@@ -437,6 +437,16 @@ grant select, insert, update, delete on
 to authenticated;
 -- Sem insert em mcp_commands para o cliente (ver acima).
 grant select, update, delete on public.mcp_commands to authenticated;
+-- service_role (chave secreta da Edge Function) ignora RLS, mas NÃO
+-- ignora GRANT. Projetos novos do Supabase não concedem mais acesso
+-- automático às tabelas públicas; sem esta linha, validar o token em
+-- mcp_tokens e inserir em mcp_commands falha no PostgREST (42501).
+grant select, insert, update, delete on
+  public.profiles, public.preferences, public.listening_history,
+  public.liked_tracks, public.playlists, public.playlist_tracks,
+  public.following_artists, public.user_tags, public.posts,
+  public.mcp_tokens, public.mcp_commands
+to service_role;
 
 -- ---------------------------------------------------------------------
 -- Perfil + preferências nascem com a conta (trigger no Auth).
@@ -630,6 +640,11 @@ revoke all on
 from authenticated;
 grant select, insert, update on public.user_presence to authenticated;
 grant select on public.user_restrictions to authenticated;
+-- Backend administrativo futuro usa a chave secreta/service_role.
+grant select, insert, update, delete on
+  public.admin_users, public.user_presence, public.user_restrictions,
+  public.admin_audit_log, public.admin_account_actions
+to service_role;
 
 create or replace function public.catfy_is_admin(
   p_user_id uuid default auth.uid()
@@ -959,6 +974,7 @@ create policy app_config_select_public on public.app_config
   for select to anon, authenticated using (true);
 revoke all on public.app_config from anon, authenticated;
 grant select on public.app_config to anon, authenticated;
+grant select, insert, update, delete on public.app_config to service_role;
 
 comment on table public.app_config is
   'Versão nova/mínima, obrigatoriedade, link de download e novidades do card de atualização. Leitura pública, escrita só administrativa.';
