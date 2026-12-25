@@ -40,9 +40,12 @@
 //
 // Variáveis de ambiente (injetadas automaticamente pelo Supabase nas
 // Edge Functions; não criar segredo manual com estes nomes):
-//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
-// A service_role ignora RLS — por isso ela vive só aqui, no servidor,
-// e JAMAIS pode ir para o aplicativo.
+//   SUPABASE_URL, SUPABASE_SECRET_KEYS (JSON de chaves secretas novas)
+//   SUPABASE_SERVICE_ROLE_KEY (legado, só como reserva)
+// A chave secreta ignora RLS — por isso ela vive só aqui, no servidor,
+// e JAMAIS pode ir para o aplicativo. Chaves novas (sb_secret_...)
+// não são JWT: vão somente no cabeçalho apikey, nunca em
+// Authorization: Bearer.
 // =====================================================================
 
 const PROTOCOL_VERSION = "2025-03-26";
@@ -140,31 +143,90 @@ function rateLimited(tokenId: string): boolean {
   return bucket.count > RATE_LIMIT_PER_MINUTE;
 }
 
-function supabaseEnv(): { url: string; serviceKey: string } | null {
+type SupabaseEnv = SupabaseEnv;
+
+function secretKeyFromJson(raw: string | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  // Reserva defensiva caso a plataforma entregue a chave pura.
+  if (value.startsWith("sb_secret_")) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (typeof parsed === "string" && parsed.trim()) return parsed.trim();
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (typeof item === "string" && item.trim()) return item.trim();
+        if (item && typeof item === "object") {
+          const record = item as Record<string, unknown>;
+          for (const field of ["key", "value", "secret", "api_key"]) {
+            const candidate = record[field];
+            if (typeof candidate === "string" && candidate.trim()) {
+              return candidate.trim();
+            }
+          }
+        }
+      }
+      return null;
+    }
+    if (parsed && typeof parsed === "object") {
+      const record = parsed as Record<string, unknown>;
+      const preferred = record.default;
+      if (typeof preferred === "string" && preferred.trim()) {
+        return preferred.trim();
+      }
+      for (const candidate of Object.values(record)) {
+        if (typeof candidate === "string" && candidate.trim()) {
+          return candidate.trim();
+        }
+        if (candidate && typeof candidate === "object") {
+          const nested = candidate as Record<string, unknown>;
+          for (const field of ["key", "value", "secret", "api_key"]) {
+            const nestedCandidate = nested[field];
+            if (typeof nestedCandidate === "string" && nestedCandidate.trim()) {
+              return nestedCandidate.trim();
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function supabaseEnv(): SupabaseEnv | null {
   const url = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey =
+    secretKeyFromJson(Deno.env.get("SUPABASE_SECRET_KEYS")) ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() ??
+    null;
   if (!url || !serviceKey) return null;
   return { url, serviceKey };
 }
 
 async function restRequest(
-  env: { url: string; serviceKey: string },
+  env: SupabaseEnv,
   path: string,
   init: RequestInit,
 ): Promise<Response> {
+  const headers = new Headers(init.headers);
+  // A chave do servidor nunca vai como Bearer: as chaves novas não são
+  // JWT e o PostgREST as rejeitaria. Authorization fica reservado a
+  // JWT de usuário, que esta função não usa nas chamadas internas.
+  headers.delete("Authorization");
+  headers.set("apikey", env.serviceKey);
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   return fetch(`${env.url}/rest/v1/${path}`, {
     ...init,
-    headers: {
-      apikey: env.serviceKey,
-      Authorization: `Bearer ${env.serviceKey}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
+    headers,
   });
 }
 
 async function authenticate(
-  env: { url: string; serviceKey: string },
+  env: SupabaseEnv,
   req: Request,
 ): Promise<McpTokenRow | null> {
   const header = req.headers.get("authorization") ?? "";
@@ -213,7 +275,7 @@ function toolSchema(tool: ToolDef): Record<string, unknown> {
 const QUERY_ACTIONS = new Set(["now_playing", "library", "history", "stats"]);
 
 async function selectRows(
-  env: { url: string; serviceKey: string },
+  env: SupabaseEnv,
   path: string,
 ): Promise<Record<string, unknown>[] | null> {
   const res = await restRequest(env, path, { method: "GET" });
@@ -238,7 +300,7 @@ function trackLabel(data: unknown, ref: unknown): string {
 // sync, a tabela não existe ou está vazia e a resposta diz isso —
 // nunca inventa tocando agora, biblioteca, histórico ou número.
 async function handleQuery(
-  env: { url: string; serviceKey: string },
+  env: SupabaseEnv,
   token: McpTokenRow,
   id: unknown,
   tool: ToolDef,
@@ -304,7 +366,7 @@ async function handleQuery(
 }
 
 async function handleToolsCall(
-  env: { url: string; serviceKey: string },
+  env: SupabaseEnv,
   token: McpTokenRow,
   id: unknown,
   params: Record<string, unknown>,
