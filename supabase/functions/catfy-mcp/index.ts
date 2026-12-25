@@ -45,14 +45,15 @@
 //   SUPABASE_SECRET_KEY (singular, reserva local/CLI)
 //   SUPABASE_SERVICE_ROLE_KEY (legado, só como reserva)
 // A chave secreta ignora RLS — por isso ela vive só aqui, no servidor,
-// e JAMAIS pode ir para o aplicativo. Chaves novas (sb_secret_...)
-// não são JWT: vão somente no cabeçalho apikey, nunca em
-// Authorization: Bearer. Ignorar RLS não ignora GRANT: a migration
+// e JAMAIS pode ir para o aplicativo. Nas chamadas internas ao
+// PostgREST a chave vai nos dois cabeçalhos: apikey e
+// Authorization: Bearer <serviceKey>. Ignorar RLS não ignora GRANT:
+// a migration
 // concede explicitamente ao service_role as tabelas usadas aqui.
 // =====================================================================
 
-const FUNCTION_VERSION = "0.1.1";
-const FUNCTION_BUILD = "2026-12-25-auth-diagnostics-1";
+const FUNCTION_VERSION = "0.1.2";
+const FUNCTION_BUILD = "2026-12-25-auth-bearer-apikey-1";
 const PROTOCOL_VERSION = "2025-03-26";
 const COMMAND_TTL_MINUTES = 10;
 const RATE_LIMIT_PER_MINUTE = 30;
@@ -231,11 +232,11 @@ async function restRequest(
   init: RequestInit,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  // A chave do servidor nunca vai como Bearer: as chaves novas não são
-  // JWT e o PostgREST as rejeitaria. Authorization fica reservado a
-  // JWT de usuário, que esta função não usa nas chamadas internas.
-  headers.delete("Authorization");
+  // PostgREST interno: serviceKey nos dois cabeçalhos (apikey +
+  // Authorization Bearer), substituindo qualquer Authorization
+  // herdado do chamador.
   headers.set("apikey", env.serviceKey);
+  headers.set("Authorization", `Bearer ${env.serviceKey}`);
   headers.set("Accept", "application/json");
   // Chaves sb_secret_ são recusadas quando o User-Agent parece de
   // navegador. Identificar explicitamente esta chamada de servidor
