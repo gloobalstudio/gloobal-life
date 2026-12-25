@@ -530,6 +530,52 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return json({ ok: true, role: applied ?? null });
       }
 
+      case "set_profile_tag": {
+        const loaded = await loadTarget();
+        if (loaded instanceof Response) return loaded;
+        // Tag do dono só o próprio dono altera; admin pode conceder a
+        // qualquer outro usuário, inclusive a si mesmo.
+        if (loaded.target.role === "owner" && loaded.id !== actor.user_id) {
+          return fail(403, "owner_protected", "A tag do dono só pode ser alterada pelo próprio dono.");
+        }
+        const label = asString(body.label).trim();
+        if (label.length < 1 || label.length > 32) {
+          return fail(400, "invalid_tag_label", "O nome da tag precisa ter de 1 a 32 caracteres.");
+        }
+        const icons = ["cat", "code", "crown", "shield", "music", "heart", "bolt", "gem", "flame", "moon", "trophy", "mic", "star", "paw"];
+        const styles = ["azul", "roxo", "dourado", "verde", "rosa", "vermelho", "grafite"];
+        const animations = ["brilho", "gradiente", "pulso", "cintila", "nenhuma"];
+        const icon = asString(body.icon);
+        const style = asString(body.style);
+        const animation = asString(body.animation);
+        if (!icons.includes(icon) || !styles.includes(style) ||
+            !animations.includes(animation)) {
+          return fail(400, "invalid_tag_option", "Ícone, estilo ou animação da tag inválido.");
+        }
+        const profileTag = await rpc(env, "catfy_admin_set_profile_tag", {
+          p_actor: actor.user_id,
+          p_target: loaded.id,
+          p_label: label,
+          p_icon: icon,
+          p_style: style,
+          p_animation: animation,
+        });
+        return json({ ok: true, profile_tag: profileTag });
+      }
+
+      case "clear_profile_tag": {
+        const loaded = await loadTarget();
+        if (loaded instanceof Response) return loaded;
+        if (loaded.target.role === "owner" && loaded.id !== actor.user_id) {
+          return fail(403, "owner_protected", "A tag do dono só pode ser removida pelo próprio dono.");
+        }
+        const cleared = await rpc(env, "catfy_admin_clear_profile_tag", {
+          p_actor: actor.user_id,
+          p_target: loaded.id,
+        });
+        return json({ ok: true, cleared: cleared === true });
+      }
+
       case "audit": {
         const data = (await rpc(env, "catfy_admin_audit_list", {
           p_search: asString(body.search).slice(0, 120),

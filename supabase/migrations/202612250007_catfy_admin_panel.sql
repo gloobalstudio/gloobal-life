@@ -17,6 +17,55 @@
 -- em admin_users recebe role nulo e a função responde 403 sem dados.
 -- =====================================================================
 
+-- Tag especial de perfil, concedida só pelo gerenciamento (diferente
+-- das tags que a pessoa escolhe no aplicativo): uma por usuário, ao
+-- lado do nome no perfil. Usuário comum não cria/edita/remove a
+-- própria — escrita só service_role (Edge Function catfy-admin) e
+-- leitura pelo aplicativo via RPC que nunca expõe granted_by.
+create table if not exists public.user_profile_tags (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  label      text not null check (char_length(btrim(label)) between 1 and 32),
+  icon       text not null default 'star'
+             check (icon in ('cat', 'code', 'crown', 'shield', 'music',
+                             'heart', 'bolt', 'gem', 'flame', 'moon',
+                             'trophy', 'mic', 'star', 'paw')),
+  style      text not null default 'azul'
+             check (style in ('azul', 'roxo', 'dourado', 'verde',
+                              'rosa', 'vermelho', 'grafite')),
+  animation  text not null default 'brilho'
+             check (animation in ('brilho', 'gradiente', 'pulso',
+                                  'cintila', 'nenhuma')),
+  granted_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.user_profile_tags enable row level security;
+alter table public.user_profile_tags force row level security;
+revoke all on public.user_profile_tags from anon, authenticated;
+grant select, insert, update, delete
+  on public.user_profile_tags to service_role;
+
+-- Leitura da tag pelo aplicativo (própria ou de outro perfil):
+-- só os campos de exibição, nunca granted_by.
+create or replace function public.catfy_profile_tag(
+  p_user_id uuid default auth.uid()
+)
+returns table (
+  label text, icon text, style text, animation text,
+  updated_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select t.label, t.icon, t.style, t.animation, t.updated_at
+  from public.user_profile_tags t
+  where t.user_id = p_user_id and auth.uid() is not null;
+$$;
+revoke all on function public.catfy_profile_tag(uuid) from public, anon;
+grant execute on function public.catfy_profile_tag(uuid) to authenticated;
+
 -- Resumo de um usuário no formato do contrato do painel.
 create or replace function public.catfy_admin_user_summary(p_user_id uuid)
 returns jsonb
@@ -39,6 +88,14 @@ as $$
     'app_version', coalesce(pr.app_version, ''),
     'platform', coalesce(pr.platform, ''),
     'role', au.role,
+    'profile_tag', (
+      select jsonb_build_object(
+        'label', t.label, 'icon', t.icon, 'style', t.style,
+        'animation', t.animation, 'granted_at', t.created_at
+      )
+      from public.user_profile_tags t
+      where t.user_id = u.id
+    ),
     'restriction', (
       select jsonb_build_object(
         'id', r.id, 'kind', r.kind, 'reason', r.reason,
@@ -81,6 +138,18 @@ begin
   end if;
   if coalesce(p_email_confirmed, false)
      and lower(coalesce(p_email, '')) = 'israel.gloobal@gmail.com' then
+    -- Tag "Dev Catfy" só no nascimento da linha owner: se ele depois
+    -- alterar/remover, logins seguintes não recriam.
+    if not exists (
+      select 1 from public.admin_users where user_id = p_user_id
+    ) then
+      insert into public.user_profile_tags (
+        user_id, label, icon, style, animation, granted_by
+      ) values (
+        p_user_id, 'Dev Catfy', 'code', 'azul', 'brilho', p_user_id
+      )
+      on conflict (user_id) do nothing;
+    end if;
     insert into public.admin_users (user_id, role)
     values (p_user_id, 'owner')
     on conflict (user_id) do update
@@ -644,8 +713,77 @@ as $$
     'restrictions', (select count(*) from public.user_restrictions
                      where user_id = p_user_id),
     'mcp_tokens', (select count(*) from public.mcp_tokens
-                   where user_id = p_user_id)
+                   where user_id = p_user_id),
+    'profile_tags', (select count(*) from public.user_profile_tags
+                     where user_id = p_user_id)
   );
+$$;
+
+-- Conceder/editar a tag especial (upsert) + auditoria.
+create or replace function public.catfy_admin_set_profile_tag(
+  p_actor uuid,
+  p_target uuid,
+  p_label text,
+  p_icon text,
+  p_style text,
+  p_animation text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_tag public.user_profile_tags%rowtype;
+begin
+  insert into public.user_profile_tags (
+    user_id, label, icon, style, animation, granted_by
+  ) values (
+    p_target, btrim(p_label), p_icon, p_style, p_animation, p_actor
+  )
+  on conflict (user_id) do update
+    set label = excluded.label,
+        icon = excluded.icon,
+        style = excluded.style,
+        animation = excluded.animation,
+        granted_by = excluded.granted_by,
+        updated_at = now()
+  returning * into v_tag;
+  perform public.catfy_admin_audit_write(
+    p_actor, p_target, 'set_profile_tag',
+    jsonb_build_object(
+      'label', v_tag.label, 'icon', v_tag.icon,
+      'style', v_tag.style, 'animation', v_tag.animation
+    )
+  );
+  return jsonb_build_object(
+    'label', v_tag.label, 'icon', v_tag.icon, 'style', v_tag.style,
+    'animation', v_tag.animation, 'granted_at', v_tag.created_at
+  );
+end;
+$$;
+
+create or replace function public.catfy_admin_clear_profile_tag(
+  p_actor uuid,
+  p_target uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_n integer;
+begin
+  delete from public.user_profile_tags where user_id = p_target;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then
+    perform public.catfy_admin_audit_write(
+      p_actor, p_target, 'clear_profile_tag', '{}'::jsonb
+    );
+  end if;
+  return v_n > 0;
+end;
 $$;
 
 -- Só service_role executa. Nada para anon/authenticated/public.
@@ -713,4 +851,14 @@ grant execute on function public.catfy_admin_update_app_config(
   uuid, integer, text, integer, boolean, text, text
 ) to service_role;
 grant execute on function public.catfy_admin_residue(uuid)
+  to service_role;
+revoke all on function public.catfy_admin_set_profile_tag(
+  uuid, uuid, text, text, text, text
+) from public, anon, authenticated;
+revoke all on function public.catfy_admin_clear_profile_tag(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.catfy_admin_set_profile_tag(
+  uuid, uuid, text, text, text, text
+) to service_role;
+grant execute on function public.catfy_admin_clear_profile_tag(uuid, uuid)
   to service_role;
