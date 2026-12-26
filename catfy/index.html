@@ -1,0 +1,215 @@
+<!doctype html>
+<!-- Catfy — página pública do link compartilhado https.
+
+     Publicação (grátis, GitHub Pages): este arquivo vai para o
+     repositório gloobalstudio/gloobal-life como catfy/index.html e
+     fica em https://gloobalstudio.github.io/gloobal-life/catfy/
+     (instruções completas em README.md nesta pasta).
+
+     Por que não no Supabase: o domínio compartilhado *.supabase.co
+     serve HTML como texto puro, então a página nunca renderizava.
+     Aqui ela renderiza sempre. Com o App Link verificado
+     (assetlinks.json na raiz de gloobalstudio.github.io) o Android
+     nem abre esta página: o clique vai direto ao Catfy. Sem
+     verificação, esta página tenta abrir o aplicativo via
+     intent:// com pacote br.rabbitfi.app e, sem o aplicativo,
+     cai no download de app_config.download_url.
+
+     Formatos aceitos:
+       ?c=<CODIGO>                 código curto do servidor
+       ?code=<tipo>/<id>&t=<nome>  destino offline mínimo
+       /c/<CODIGO> e /code/<tipo>/<id>?t=  (se um dia roteado)
+     Sem login e sem dado de conta: só o que já estava no link. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catfy</title>
+<meta name="description" content="Música e podcasts grátis, sem anúncios.">
+<meta property="og:title" content="Catfy">
+<meta property="og:description" content="Alguém compartilhou com você no Catfy. Música e podcasts grátis, sem anúncios.">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b10;color:#f5f5f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}
+  main{max-width:420px;width:100%;text-align:center}
+  .gato{font-size:64px;line-height:1}
+  h1{font-size:28px;margin:16px 0 6px;overflow-wrap:anywhere}
+  p{color:#b9b9c4;margin:0 0 28px;overflow-wrap:anywhere}
+  a{display:block;padding:16px 20px;border-radius:999px;font-weight:700;text-decoration:none;margin:0 0 12px}
+  .abrir{background:#f5f5f7;color:#0b0b10}
+  .baixar{background:#23232e;color:#f5f5f7}
+  .aviso{font-size:14px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="gato" aria-hidden="true">🐱</div>
+  <h1 id="titulo">Catfy</h1>
+  <p id="subtitulo">Música e podcasts grátis, sem anúncios.</p>
+  <a class="abrir" id="abrir" href="#">Abrir no Catfy</a>
+  <a class="baixar" id="baixar" href="#" hidden>Baixar o Catfy</a>
+  <p class="aviso" id="aviso" hidden>O download do Catfy ainda não foi publicado neste endereço. Peça o aplicativo a quem compartilhou com você.</p>
+</main>
+<script>
+"use strict";
+
+// Mesmos tipos do aplicativo (CatfyCodeType): slug -> rótulo.
+var TYPE_LABELS = {
+  musica: "Música",
+  album: "Álbum",
+  playlist: "Playlist",
+  podcast: "Podcast",
+  artista: "Artista",
+  perfil: "Perfil",
+  juntos: "Ouvir juntos"
+};
+var CODE_RE = /^[2-9A-HJ-KM-NP-Z]{8}$/;
+// Chave publishable pública por desenho (a mesma do aplicativo);
+// quem protege é a RLS — app_config tem leitura pública.
+var SUPABASE_URL = "https://imsrymfabtcxdxsrewti.supabase.co";
+var SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_64MoJtCOXtmbyUAlVBm-qw_sdPYhfzL";
+
+// Destino do link -> { appLink, title, subtitle } ou null.
+// params: URLSearchParams; pathname: caminho da página.
+function catfyTarget(params, pathname) {
+  var code = (params.get("c") || "").trim().toUpperCase();
+  var offline = params.get("code") || "";
+  var name = (params.get("t") || "").slice(0, 60).trim();
+  var parts = String(pathname || "").split("/").filter(Boolean);
+  var at = parts.lastIndexOf("catfy");
+  var rest = at >= 0 ? parts.slice(at + 1) : [];
+  if (!code && rest[0] === "c" && rest[1]) {
+    code = decodeURIComponent(rest[1]).trim().toUpperCase();
+  }
+  if (!offline && rest[0] === "code" && rest[1] && rest[2]) {
+    offline = rest[1] + "/" + decodeURIComponent(rest[2]);
+  }
+  if (CODE_RE.test(code)) {
+    return {
+      appLink: "catfy://c/" + code,
+      title: "Alguém compartilhou com você no Catfy",
+      subtitle: "Música e podcasts grátis, sem anúncios."
+    };
+  }
+  var slash = offline.indexOf("/");
+  if (slash > 0) {
+    var type = offline.slice(0, slash).trim().toLowerCase();
+    var id = offline.slice(slash + 1).trim().slice(0, 160);
+    var label = TYPE_LABELS[type];
+    if (label && id) {
+      var query = name ? "?t=" + encodeURIComponent(name) : "";
+      return {
+        appLink: "catfy://code/" + type + "/" +
+          encodeURIComponent(id) + query,
+        title: name || label,
+        subtitle: label + " · compartilhado pelo Catfy"
+      };
+    }
+  }
+  return null;
+}
+
+// intent:// do Chrome/Android: abre o pacote do Catfy direto e,
+// sem o aplicativo, cai na reserva em vez de mostrar erro.
+function catfyIntentLink(appLink, fallback) {
+  var rest = appLink.replace(/^catfy:\/\//, "");
+  var fb = fallback
+    ? "S.browser_fallback_url=" + encodeURIComponent(fallback) + ";"
+    : "";
+  return "intent://" + rest + "#Intent;scheme=catfy;" +
+    "package=br.rabbitfi.app;" + fb + "end";
+}
+
+function catfyDownloadUrl(fetchFn) {
+  var url = SUPABASE_URL +
+    "/rest/v1/app_config?select=download_url&id=eq.1&limit=1";
+  return fetchFn(url, {
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY
+    }
+  }).then(function (res) {
+    return res.ok ? res.json() : [];
+  }).then(function (rows) {
+    var value = Array.isArray(rows) && rows[0]
+      ? rows[0].download_url
+      : "";
+    return typeof value === "string" &&
+      value.indexOf("https://") === 0 ? value : "";
+  }).catch(function () { return ""; });
+}
+
+function catfyInit() {
+  var params = new URLSearchParams(window.location.search);
+  var target = catfyTarget(params, window.location.pathname) || {
+    appLink: "catfy://c/",
+    title: "Catfy",
+    subtitle: "Música e podcasts grátis, sem anúncios."
+  };
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  // ?baixar=1 = já tentamos abrir e o aplicativo não estava lá:
+  // não tenta de novo (sem loop), só mostra baixar/abrir.
+  var tried = params.get("baixar") === "1";
+
+  document.getElementById("titulo").textContent = target.title;
+  document.getElementById("subtitulo").textContent = target.subtitle;
+  document.title = target.title + " · Catfy";
+
+  var openButton = document.getElementById("abrir");
+  var downloadButton = document.getElementById("baixar");
+  var notice = document.getElementById("aviso");
+  openButton.href = isAndroid
+    ? catfyIntentLink(target.appLink, window.location.href)
+    : target.appLink;
+
+  // Espera curta pelo download (para a reserva do intent já ser o
+  // download), sem travar a abertura se a rede demorar.
+  var download = catfyDownloadUrl(window.fetch.bind(window));
+  var timeout = new Promise(function (resolve) {
+    setTimeout(function () { resolve(""); }, 900);
+  });
+  Promise.race([download, timeout]).then(function (url) {
+    if (url) {
+      downloadButton.href = url;
+      downloadButton.hidden = false;
+      if (isAndroid) {
+        openButton.href = catfyIntentLink(target.appLink, url);
+      }
+    } else if (tried) {
+      notice.hidden = false;
+    }
+    if (isAndroid && !tried) {
+      // Com o aplicativo instalado, abre direto uma vez; se a
+      // pessoa ficar nesta página, os botões continuam aqui.
+      var fallback = url || (window.location.href +
+        (window.location.search ? "&" : "?") + "baixar=1");
+      setTimeout(function () {
+        window.location.href =
+          catfyIntentLink(target.appLink, fallback);
+      }, 350);
+    }
+  });
+  // Download que chega depois do teto ainda mostra o botão.
+  download.then(function (url) {
+    if (url && downloadButton.hidden) {
+      downloadButton.href = url;
+      downloadButton.hidden = false;
+      notice.hidden = true;
+    }
+  });
+}
+
+if (typeof document !== "undefined") {
+  catfyInit();
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    catfyTarget: catfyTarget,
+    catfyIntentLink: catfyIntentLink,
+    catfyDownloadUrl: catfyDownloadUrl
+  };
+}
+</script>
+</body>
+</html>
