@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baixar o Catfy para Android</title>
-<meta name="description" content="Download oficial e gratuito do Catfy 0.5.0 para Android.">
+<meta name="description" content="Download oficial e gratuito do Catfy 0.5.1 para Android.">
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b10;color:#f5f5f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}
 main{max-width:440px;width:100%;text-align:center}
@@ -17,15 +17,15 @@ button{background:#f5f5f7;color:#0b0b10} a{background:#23232e;color:#f5f5f7}
 <body>
 <main>
 <h1>Baixar o Catfy</h1>
-<p>Versão 0.5.0 para Android, grátis e sem anúncios.</p>
+<p>Versão 0.5.1 para Android, grátis e sem anúncios.</p>
 <p id="status" role="status">Preparando o download oficial…</p>
-<button id="download" type="button">Baixar catfy-0.5.0.apk</button>
+<button id="download" type="button">Baixar catfy-0.5.1.apk</button>
 <a href="./">Voltar ao site do Catfy</a>
 <p class="small">O arquivo é conferido no seu navegador antes de baixar. Depois, abra o APK e permita a instalação quando o Android perguntar.</p>
 </main>
 <script>
 "use strict";
-var EXPECTED_SHA256 = "d8173a526a8c88686cd1bb2e0678a4178d72e04df32f22260be2cfdfdddf0344";
+var EXPECTED_SHA256 = "c255d210754b75b3c0775ca6fb53d2c29502130c0bc677e3be63154b6dc51249";
 var statusEl = document.getElementById("status");
 var button = document.getElementById("download");
 var blobUrl = "";
@@ -58,7 +58,7 @@ async function prepare(){
 function start(){
   if(!blobUrl){ prepare(); return; }
   var a = document.createElement("a");
-  a.href = blobUrl; a.download = "catfy-0.5.0.apk";
+  a.href = blobUrl; a.download = "catfy-0.5.1.apk";
   document.body.appendChild(a); a.click(); a.remove();
 }
 button.addEventListener("click", start);

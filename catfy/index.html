@@ -54,7 +54,7 @@
   }
   h1,h2,h3{font-family:"Inter",system-ui,sans-serif; line-height:1.02; letter-spacing:-.045em; margin:0}
   p{margin:0}
-  img{display:block; max-width:100%}
+  img{display:block; max-width:100%; height:auto}
   a{color:inherit; text-decoration:none}
   button{font:inherit; cursor:pointer; border:0; background:none; color:inherit; min-height:44px}
   .wrap{width:min(1020px,100% - 48px); margin-inline:auto}
@@ -305,7 +305,7 @@
   .profile-banner{background:var(--accent-deep); border-radius:18px; padding:18px; margin-top:20px}
   .profile-banner .who{display:flex; align-items:center; gap:14px}
   .profile-banner .avatar{width:56px; height:56px; border-radius:50%; background:#0d0f13; display:grid; place-items:center; flex:none}
-  .profile-banner .avatar img{width:72%}
+  .profile-banner .avatar img{width:72%; height:auto; aspect-ratio:1956/2014; object-fit:contain}
   .profile-banner .name{font-family:"Inter"; font-weight:800; font-size:20px; color:#fff}
   .profile-banner .handle{color:rgba(255,255,255,.75); font-size:14px; font-weight:600}
   .tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
@@ -360,7 +360,7 @@
     border-radius:var(--radius); padding:20px 22px; align-items:center; gap:18px; flex-wrap:wrap;
   }
   .received.show{display:flex}
-  .received img{width:48px}
+  .received img{width:48px; height:auto; aspect-ratio:1956/2014; object-fit:contain; flex:none}
   .received b{font-family:"Inter"; font-size:23px; display:block}
   .received p{font-weight:700; opacity:.85}
   .received .btn{margin-left:auto}
@@ -370,7 +370,14 @@
     margin-top:56px; background:var(--accent); color:var(--on-accent);
     border-radius:28px; padding:36px 28px; text-align:center; position:relative; overflow:hidden; transition:background-color .45s ease;
   }
-  .download img.logo{width:58px; margin:0 auto}
+  /* altura explícita nesta regra: só a regra global img{height:auto}
+     não segurava o atributo height="2014" e o logotipo esticava o card.
+     aspect-ratio reserva o espaço exato antes de a imagem carregar,
+     para a âncora #download não deslocar; object-fit impede distorção. */
+  .download img.logo{
+    width:58px; height:auto; aspect-ratio:1956/2014; object-fit:contain;
+    margin:0 auto;
+  }
   .download h2{font-size:clamp(27px,3.8vw,42px); font-weight:720; margin-top:16px}
   .download p{max-width:460px; margin:12px auto 0; font-weight:700; font-size:15px; opacity:.85}
   .download .cta{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:26px}
@@ -536,7 +543,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <header>
   <div class="wrap nav">
     <a class="brand" href="#inicio" aria-label="Catfy — início">
-      <img src="assets/img-01.png.b64" alt="" /> Catfy
+      <img src="assets/img-01.png.b64" width="1956" height="2014" alt="" /> Catfy
     </a>
     <nav aria-label="Seções do site">
       <a href="#aplicativos">O app</a>
@@ -560,11 +567,11 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="wrap hero">
     <span class="hero-pill"><span class="dot"></span> Saiu do Beta — agora é oficial</span>
     <h1>
-      <span class="line">Seu gosto <span class="logo-cycle" aria-hidden="true"><img src="assets/img-02.png.b64" alt="" /></span> tem sete <span class="logo-cycle" aria-hidden="true"><img src="assets/img-03.png.b64" alt="" /></span></span>
-      <span class="line">vidas. Todas tocando <span class="logo-cycle" aria-hidden="true"><img src="assets/img-04.png.b64" alt="" /></span></span>
+      <span class="line">Seu gosto <span class="logo-cycle" data-logo="0" aria-hidden="true"><img src="assets/img-02.png.b64" width="320" height="320" alt="" /></span> tem sete <span class="logo-cycle" data-logo="2" aria-hidden="true"><img src="assets/img-03.png.b64" width="320" height="320" alt="" /></span></span>
+      <span class="line">vidas. Todas tocando <span class="logo-cycle" data-logo="3" aria-hidden="true"><img src="assets/img-04.png.b64" width="320" height="320" alt="" /></span></span>
     </h1>
     <figure class="hero-logo">
-      <img src="assets/img-00.png.b64" alt="Logotipo do Catfy: gato preto de orelhas altas e três olhos" />
+      <img src="assets/img-00.png.b64" width="1956" height="2014" alt="Logotipo do Catfy: gato preto de orelhas altas e três olhos" />
       <figcaption>Catfy</figcaption>
     </figure>
     <p class="sub">Música e podcasts grátis, sem anúncio cortando o refrão. Lyrics no tempo certo, sala pra ouvir junto e um app que muda de cor com o seu humor. Clicou, tocou.</p>
@@ -577,67 +584,67 @@ document.addEventListener("DOMContentLoaded", function(){
     <figure class="stage reveal" id="telas">
       <div class="carousel" id="appCarousel" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Carrossel de telas do Catfy — arraste ou use as setas do teclado">
         <button class="car-card" type="button" data-title="Início" data-desc="Saudação com seu nome, escolhas rápidas e acesso rápido que nascem do seu gosto." aria-label="Tela inicial do Catfy — toque para ampliar">
-          <img src="assets/img-05.jpg.b64" alt="Tela inicial do Catfy, com saudação, escolhas rápidas e acesso rápido" draggable="false" />
+          <img src="assets/img-05.jpg.b64" width="921" height="1940" alt="Tela inicial do Catfy, com saudação, escolhas rápidas e acesso rápido" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Início</b><span>Escolhas rápidas pra você</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Player" data-desc="Capa grande, controles completos e as Lyrics logo abaixo da música." aria-label="Player do Catfy — toque para ampliar">
-          <img src="assets/img-06.jpg.b64" alt="Player do Catfy com capa do álbum, controles e Lyrics logo abaixo" loading="lazy" draggable="false" />
+          <img src="assets/img-06.jpg.b64" width="921" height="1940" alt="Player do Catfy com capa do álbum, controles e Lyrics logo abaixo" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Player</b><span>Clicou, tocou</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Perfil de artista" data-desc="Foto em tela cheia, ouvintes mensais, último lançamento e top músicas." aria-label="Perfil de artista no Catfy — toque para ampliar">
-          <img src="assets/img-07.jpg.b64" alt="Perfil de artista no Catfy, com foto grande, ouvintes mensais e botões de seguir e hypar" loading="lazy" draggable="false" />
+          <img src="assets/img-07.jpg.b64" width="921" height="1940" alt="Perfil de artista no Catfy, com foto grande, ouvintes mensais e botões de seguir e hypar" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Artista</b><span>Seguir, hypar e tocar</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Lyrics" data-desc="A linha atual fixa no meio da tela, no tempo exato da música." aria-label="Lyrics sincronizadas do Catfy — toque para ampliar">
-          <img src="assets/img-08.jpg.b64" alt="Lyrics do Catfy com a linha atual em destaque no meio da tela" loading="lazy" draggable="false" />
+          <img src="assets/img-08.jpg.b64" width="921" height="1940" alt="Lyrics do Catfy com a linha atual em destaque no meio da tela" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Lyrics</b><span>Linha a linha, em sincronia</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Álbum" data-desc="Capa, informações e a lista de faixas — toque tudo, salve ou compartilhe." aria-label="Página de álbum no Catfy — toque para ampliar">
-          <img src="assets/img-09.jpg.b64" alt="Página de álbum no Catfy com lista de faixas" loading="lazy" draggable="false" />
+          <img src="assets/img-09.jpg.b64" width="921" height="1940" alt="Página de álbum no Catfy com lista de faixas" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Álbum</b><span>Todas as faixas, em ordem</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Podcasts" data-desc="Programas famosos e episódios recentes, junto da sua música." aria-label="Aba de podcasts do Catfy — toque para ampliar">
-          <img src="assets/img-10.jpg.b64" alt="Aba de podcasts do Catfy, com programas em destaque" loading="lazy" draggable="false" />
+          <img src="assets/img-10.jpg.b64" width="921" height="1940" alt="Aba de podcasts do Catfy, com programas em destaque" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Podcasts</b><span>Programas para acompanhar</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Seu perfil" data-desc="Banner da sua música, tags de estilo e suas estatísticas de escuta." aria-label="Perfil de usuário no Catfy — toque para ampliar">
-          <img src="assets/img-11.jpg.b64" alt="Perfil no Catfy com tags de estilo espalhadas pelo banner e estatísticas de escuta" loading="lazy" draggable="false" />
+          <img src="assets/img-11.jpg.b64" width="921" height="2048" alt="Perfil no Catfy com tags de estilo espalhadas pelo banner e estatísticas de escuta" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Seu perfil</b><span>Seu gosto, do seu jeito</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Catfy Together" data-desc="Crie uma sala e compartilhe o código: seus amigos escutam o mesmo que você, em sincronia." aria-label="Catfy Together — toque para ampliar">
-          <img src="assets/img-12.jpg.b64" alt="Catfy Together na aba Hospedar, com o botão Criar uma sala" loading="lazy" draggable="false" />
+          <img src="assets/img-12.jpg.b64" width="921" height="2048" alt="Catfy Together na aba Hospedar, com o botão Criar uma sala" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Catfy Together</b><span>Sala pra ouvir junto</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="QRCat" data-desc="Um cartão com código para compartilhar música, artista, perfil ou podcast." aria-label="Cartão QRCat — toque para ampliar">
-          <img src="assets/img-13.jpg.b64" alt="Cartão QRCat azul com o código de compartilhamento de uma música" loading="lazy" draggable="false" />
+          <img src="assets/img-13.jpg.b64" width="921" height="1864" alt="Cartão QRCat azul com o código de compartilhamento de uma música" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>QRCat</b><span>Escaneou, abriu no Catfy</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Biblioteca" data-desc="Curtidas, baixados, cache, arquivos locais, playlists e histórico." aria-label="Biblioteca do Catfy — toque para ampliar">
-          <img src="assets/img-14.jpg.b64" alt="Biblioteca do Catfy com músicas curtidas, baixados, cache e playlists" loading="lazy" draggable="false" />
+          <img src="assets/img-14.jpg.b64" width="921" height="1940" alt="Biblioteca do Catfy com músicas curtidas, baixados, cache e playlists" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Biblioteca</b><span>Sua coleção em ordem</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
         </button>
         <button class="car-card" type="button" data-title="Buscar" data-desc="Músicas, artistas, álbuns, playlists e podcasts — com o identificador de música logo ali." aria-label="Tela de busca do Catfy — toque para ampliar">
-          <img src="assets/img-15.jpg.b64" alt="Tela de busca do Catfy, com resultado principal de artista e identificador de música" loading="lazy" draggable="false" />
+          <img src="assets/img-15.jpg.b64" width="921" height="1940" alt="Tela de busca do Catfy, com resultado principal de artista e identificador de música" loading="lazy" draggable="false" />
           <span class="car-shade" aria-hidden="true"></span>
           <span class="car-meta"><b>Buscar</b><span>Resultado principal na hora</span></span>
           <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
@@ -677,12 +684,12 @@ document.addEventListener("DOMContentLoaded", function(){
 
     <div class="app-cards">
       <article class="app-card app-card-catfy reveal">
-        <img class="app-mark" src="assets/img-00.png.b64" alt="Logotipo do Catfy" />
+        <img class="app-mark" src="assets/img-00.png.b64" width="1956" height="2014" alt="Logotipo do Catfy" />
         <h3>Catfy</h3>
         <p class="app-copy">Música e podcasts grátis, sem anúncios. Lyrics sincronizadas, sala pra ouvir junto e cores que mudam o app inteiro.</p>
         <a class="app-link" href="#download">Baixar o Catfy</a>
         <div class="app-shot">
-          <img src="assets/img-05.jpg.b64" alt="Tela inicial real do Catfy, com saudação e escolhas rápidas" loading="lazy" />
+          <img src="assets/img-05.jpg.b64" width="921" height="1940" alt="Tela inicial real do Catfy, com saudação e escolhas rápidas" loading="lazy" />
         </div>
       </article>
 
@@ -702,14 +709,14 @@ document.addEventListener("DOMContentLoaded", function(){
           <h3>Toque numa música.<br />Ela toca. Simples assim.</h3>
           <p>Busca, biblioteca, recomendações que aprendem com o seu gosto desde a primeira faixa — e uma Home que nasce do que você realmente ouve.</p>
         </div>
-        <div class="shot"><img src="assets/img-06.jpg.b64" alt="Player do Catfy tocando Summertime Sadness, com capa grande e Lyrics abaixo" /></div>
+        <div class="shot"><img src="assets/img-06.jpg.b64" width="921" height="1940" alt="Player do Catfy tocando Summertime Sadness, com capa grande e Lyrics abaixo" /></div>
       </article>
 
       <article class="tile span-3 reveal">
         <span class="tag">Lyrics</span>
         <h3>Letra sincronizada, linha a linha</h3>
         <p>A linha atual fica fixa no meio da tela, no tempo exato da música. Em podcasts, a transcrição aparece no mesmo lugar quando a fonte oferece.</p>
-        <div class="tile-img"><img src="assets/img-08.jpg.b64" alt="Lyrics do Catfy com a linha atual em destaque no meio da tela" loading="lazy" /></div>
+        <div class="tile-img"><img src="assets/img-08.jpg.b64" width="921" height="1940" alt="Lyrics do Catfy com a linha atual em destaque no meio da tela" loading="lazy" /></div>
       </article>
 
       <article class="tile span-3 reveal">
@@ -718,11 +725,11 @@ document.addEventListener("DOMContentLoaded", function(){
         <p>O Catfy escuta o ambiente, encontra a correspondência e mostra a música na tela — pronta para reproduzir, curtir ou guardar.</p>
         <div class="ident-flow">
           <figure>
-            <div class="ident-shot"><img src="assets/img-16.jpg.b64" alt="Identificador de música do Catfy ouvindo o ambiente" loading="lazy" /></div>
+            <div class="ident-shot"><img src="assets/img-16.jpg.b64" width="921" height="1940" alt="Identificador de música do Catfy ouvindo o ambiente" loading="lazy" /></div>
             <figcaption><b>1 · Ouvindo</b><br />Segure o celular perto da música.</figcaption>
           </figure>
           <figure>
-            <div class="ident-shot"><img src="assets/img-17.jpg.b64" alt="Resultado do identificador do Catfy: correspondência encontrada, com botão Reproduzir no Catfy" loading="lazy" /></div>
+            <div class="ident-shot"><img src="assets/img-17.jpg.b64" width="921" height="2048" alt="Resultado do identificador do Catfy: correspondência encontrada, com botão Reproduzir no Catfy" loading="lazy" /></div>
             <figcaption><b>2 · Encontrada</b><br />Correspondência achada, pronta para tocar.</figcaption>
           </figure>
         </div>
@@ -734,7 +741,7 @@ document.addEventListener("DOMContentLoaded", function(){
           <h3>Seus programas, no mesmo lugar</h3>
           <p>Podcasts vivem junto da música: siga programas, ouça episódios e acompanhe a transcrição sincronizada quando a fonte oferece.</p>
         </div>
-        <div class="img"><img src="assets/img-10.jpg.b64" alt="Aba de podcasts do Catfy, com programas em destaque" loading="lazy" /></div>
+        <div class="img"><img src="assets/img-10.jpg.b64" width="921" height="1940" alt="Aba de podcasts do Catfy, com programas em destaque" loading="lazy" /></div>
       </article>
 
       <article class="tile span-2 reveal">
@@ -748,7 +755,7 @@ document.addEventListener("DOMContentLoaded", function(){
         <span class="tag">Artistas</span>
         <h3>Perfil de artista que dá gosto de abrir</h3>
         <p>Foto em tela cheia, ouvintes, último lançamento e as top músicas — siga, hype e toque tudo com um toque.</p>
-        <div class="tile-img"><img src="assets/img-07.jpg.b64" alt="Perfil de artista no Catfy, com foto grande, ouvintes mensais e botões de seguir e hypar" loading="lazy" /></div>
+        <div class="tile-img"><img src="assets/img-07.jpg.b64" width="921" height="1940" alt="Perfil de artista no Catfy, com foto grande, ouvintes mensais e botões de seguir e hypar" loading="lazy" /></div>
       </article>
 
       <article class="tile span-3 reveal">
@@ -757,11 +764,11 @@ document.addEventListener("DOMContentLoaded", function(){
         <p>Crie uma sala, compartilhe o código e todo mundo escuta o mesmo que você, em sincronia, cada um no seu aparelho.</p>
         <div class="ident-flow">
           <figure>
-            <div class="ident-shot"><img src="assets/img-12.jpg.b64" alt="Catfy Together na aba Hospedar, com o botão Criar uma sala" loading="lazy" /></div>
+            <div class="ident-shot"><img src="assets/img-12.jpg.b64" width="921" height="2048" alt="Catfy Together na aba Hospedar, com o botão Criar uma sala" loading="lazy" /></div>
             <figcaption><b>Hospedar</b><br />Crie a sala e compartilhe o código.</figcaption>
           </figure>
           <figure>
-            <div class="ident-shot"><img src="assets/img-18.jpg.b64" alt="Catfy Together na aba Entrar, pedindo o código da sala de 8 caracteres" loading="lazy" /></div>
+            <div class="ident-shot"><img src="assets/img-18.jpg.b64" width="921" height="2048" alt="Catfy Together na aba Entrar, pedindo o código da sala de 8 caracteres" loading="lazy" /></div>
             <figcaption><b>Entrar</b><br />Digite o código e ouça junto.</figcaption>
           </figure>
         </div>
@@ -771,7 +778,7 @@ document.addEventListener("DOMContentLoaded", function(){
         <span class="tag">Seu perfil</span>
         <h3>Banner e tags que contam seu gosto</h3>
         <p>O banner nasce da capa da sua música mais escutada e as tags de estilo aparecem sozinhas — você edita, remove ou troca quando quiser.</p>
-        <div class="tile-img"><img src="assets/img-11.jpg.b64" alt="Perfil no Catfy com tags de estilo espalhadas pelo banner e estatísticas de escuta" loading="lazy" /></div>
+        <div class="tile-img"><img src="assets/img-11.jpg.b64" width="921" height="2048" alt="Perfil no Catfy com tags de estilo espalhadas pelo banner e estatísticas de escuta" loading="lazy" /></div>
       </article>
 
       <article class="tile span-3 reveal">
@@ -787,7 +794,7 @@ document.addEventListener("DOMContentLoaded", function(){
           <button class="swatch" style="background:#ff8fb5" data-accent="#ff8fb5" data-deep="#c94f7d" data-soft="#3d1e2b" data-name="Rosa chiclete" aria-pressed="false" aria-label="Tema rosa"></button>
         </div>
         <p class="theme-name">Tema atual: <b id="themeName">Vermelho Catfy</b> — no app, são dezenas de combinações.</p>
-        <div class="tile-img"><img src="assets/img-19.jpg.b64" alt="Jogo de cores do Catfy, com dezenas de pares de cores para escolher" loading="lazy" /></div>
+        <div class="tile-img"><img src="assets/img-19.jpg.b64" width="921" height="1940" alt="Jogo de cores do Catfy, com dezenas de pares de cores para escolher" loading="lazy" /></div>
       </article>
 
       <article class="tile tile-shot span-3 reveal">
@@ -796,7 +803,7 @@ document.addEventListener("DOMContentLoaded", function(){
           <h3>Sua coleção, organizada do seu jeito</h3>
           <p>Curtidas, playlists, artistas seguidos, baixadas e cache — com busca instantânea dentro da própria biblioteca.</p>
         </div>
-        <div class="img"><img src="assets/img-14.jpg.b64" alt="Biblioteca do Catfy com músicas curtidas, baixados, cache e playlists" loading="lazy" /></div>
+        <div class="img"><img src="assets/img-14.jpg.b64" width="921" height="1940" alt="Biblioteca do Catfy com músicas curtidas, baixados, cache e playlists" loading="lazy" /></div>
       </article>
 
       <article class="tile span-3 reveal">
@@ -818,7 +825,7 @@ document.addEventListener("DOMContentLoaded", function(){
     <p class="lead">Música, artista, perfil ou podcast: quem recebe cai direto no que você mandou.</p>
 
     <div class="received" id="received" role="status">
-      <img src="assets/img-00.png.b64" alt="" />
+      <img src="assets/img-00.png.b64" width="1956" height="2014" alt="" />
       <div>
         <b>Você recebeu um compartilhamento do Catfy</b>
         <p id="receivedText">Abra no aplicativo para ver o conteúdo — ou baixe o Catfy para começar.</p>
@@ -847,7 +854,7 @@ document.addEventListener("DOMContentLoaded", function(){
       </article>
 
       <figure class="share-figure">
-        <img src="assets/img-13.jpg.b64" alt="Cartão QRCat azul com o código de compartilhamento de uma música" loading="lazy" />
+        <img src="assets/img-13.jpg.b64" width="921" height="1864" alt="Cartão QRCat azul com o código de compartilhamento de uma música" loading="lazy" />
         <figcaption><b>Cartão QRCat</b> — quem escaneia abre direto no Catfy, na música compartilhada.</figcaption>
       </figure>
     </div>
@@ -856,14 +863,14 @@ document.addEventListener("DOMContentLoaded", function(){
   <!-- DOWNLOAD -->
   <section class="wrap" id="download" style="scroll-margin-top:96px">
     <div class="download reveal">
-      <img class="logo" src="assets/img-00.png.b64" alt="Logotipo do Catfy" />
+      <img class="logo" src="assets/img-00.png.b64" width="1956" height="2014" alt="Logotipo do Catfy" />
       <h2>Sua próxima obsessão<br />já tá tocando.</h2>
       <p>Baixe o Catfy: música e podcasts grátis, sem anúncios, na sua cor e do seu jeito.</p>
       <div class="cta">
         <button class="btn btn-dark" id="downloadBtn" type="button">Baixar para Android</button>
         <a class="btn btn-ghost" href="#recursos">Conhecer os recursos</a>
       </div>
-      <p class="fine">Versão 0.5.0 para Android · download oficial e gratuito.</p>
+      <p class="fine">Versão 0.5.1 para Android · download oficial e gratuito.</p>
     </div>
   </section>
 
@@ -1021,7 +1028,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="wrap">
     <div class="foot">
       <div>
-        <a class="brand" href="#inicio"><img src="assets/img-01.png.b64" alt="" /> Catfy</a>
+        <a class="brand" href="#inicio"><img src="assets/img-01.png.b64" width="1956" height="2014" alt="" /> Catfy</a>
         <p>Sete vidas, uma trilha pra cada uma. Clicou, tocou.</p>
       </div>
       <nav aria-label="Links do rodapé">
@@ -1054,7 +1061,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
 <dialog id="lightbox" aria-label="Tela ampliada">
   <div class="box">
-    <img id="lightboxImg" src="assets/img-05.jpg.b64" alt="Tela do Catfy ampliada" />
+    <img id="lightboxImg" src="assets/img-05.jpg.b64" width="921" height="1940" alt="Tela do Catfy ampliada" />
     <div class="cap">
       <div><b id="lightboxTitle"></b><span id="lightboxDesc"></span></div>
       <button class="close" id="lightboxClose" aria-label="Fechar">✕</button>
@@ -1070,7 +1077,11 @@ document.addEventListener("DOMContentLoaded", function(){
   var root = document.documentElement;
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  /* Ícones animados do título: uma imagem por ciclo, trocando o arquivo */
+  /* Ícones animados do título: três vagas, sempre três logotipos
+     diferentes. Sobe um de cada vez, em vaga e ritmo aleatórios.
+     O estado mora em logoState (nunca lido do src da imagem, que pode
+     ser reescrito na publicação e fazia as três vagas convergirem
+     para o mesmo logotipo). */
   var LOGOS = [
     "assets/img-02.png.b64",
     "assets/img-20.png.b64",
@@ -1079,28 +1090,59 @@ document.addEventListener("DOMContentLoaded", function(){
   ];
   LOGOS.forEach(function(src){ window.__catfyAsset(src); });
   var logoCycles = Array.prototype.slice.call(document.querySelectorAll(".logo-cycle"));
-  function advanceLogo(cycle) {
+  var logoState = logoCycles.map(function(cycle, index){
+    var declared = parseInt(cycle.getAttribute("data-logo"), 10);
+    if (isNaN(declared)) declared = index;
+    return ((declared % LOGOS.length) + LOGOS.length) % LOGOS.length;
+  });
+  /* Mesmo se o HTML repetir um logotipo, cada vaga fica com um diferente */
+  logoState.forEach(function(logo, slot){
+    if (logoState.indexOf(logo) !== slot) {
+      for (var i = 0; i < LOGOS.length; i++) {
+        if (logoState.indexOf(i) === -1) { logoState[slot] = i; break; }
+      }
+    }
+    (function(img, path){ window.__catfyAsset(path).then(function(url){ img.src = url; }); })(logoCycles[slot].querySelector("img"), LOGOS[logoState[slot]]);
+  });
+  var logoAnimating = false;
+  var lastLogoSlot = -1;
+  function flipOneLogo() {
+    if (logoAnimating || logoCycles.length < 2) return;
+    /* Uma vaga por vez, nunca a mesma duas vezes seguidas */
+    var slot;
+    do { slot = Math.floor(Math.random() * logoCycles.length); }
+    while (slot === lastLogoSlot);
+    /* O próximo logotipo é um que não está em nenhuma vaga agora,
+       então nunca aparecem dois iguais ao mesmo tempo */
+    var candidates = LOGOS.map(function(_, i){ return i; })
+      .filter(function(i){ return logoState.indexOf(i) === -1; });
+    if (!candidates.length) return;
+    var next = candidates[Math.floor(Math.random() * candidates.length)];
+    logoState[slot] = next;
+    lastLogoSlot = slot;
+    logoAnimating = true;
+    var cycle = logoCycles[slot];
     var img = cycle.querySelector("img");
-    var current = Number(img.dataset.logoIndex || 0);
-    var nextIndex = (current + 1) % LOGOS.length;
-    var next = LOGOS[nextIndex];
     cycle.classList.add("flip");
     window.setTimeout(function(){
-      window.__catfyAsset(next).then(function(url){ img.src = url; img.dataset.logoIndex = String(nextIndex); });
+      window.__catfyAsset(LOGOS[next]).then(function(url){ img.src = url; });
       cycle.classList.remove("flip");
       cycle.classList.add("enter");
       window.requestAnimationFrame(function(){
-        window.requestAnimationFrame(function(){ cycle.classList.remove("enter"); });
+        window.requestAnimationFrame(function(){
+          cycle.classList.remove("enter");
+          window.setTimeout(function(){ logoAnimating = false; }, 280);
+        });
       });
     }, 260);
   }
-  if (!reducedMotion.matches && logoCycles.length) {
-    window.setInterval(function(){
-      logoCycles.forEach(function(cycle, index){
-        window.setTimeout(function(){ advanceLogo(cycle); }, index * 170);
-      });
-    }, 2300);
+  function scheduleLogoFlip() {
+    window.setTimeout(function(){
+      if (!document.hidden) flipOneLogo();
+      scheduleLogoFlip();
+    }, 950 + Math.random() * 900);
   }
+  if (!reducedMotion.matches && logoCycles.length) scheduleLogoFlip();
 
   /* Modo claro / escuro com revelação circular a partir do botão */
   var themeToggle = document.getElementById("themeToggle");
@@ -1468,6 +1510,53 @@ document.addEventListener("DOMContentLoaded", function(){
       window.location.href = "download.html";
     });
   })();
+
+  /* Âncora de download: chega ao card vermelho já no primeiro clique.
+     As imagens têm dimensões reservadas (width/height no HTML), então a
+     página não cresce durante a rolagem; mesmo assim, se algo deslocar o
+     destino no caminho (fonte carregando, imagem preguiçosa), uma
+     correção reposiciona assim que a rolagem assenta — sem lutar com
+     quem rolar a página por conta própria. */
+  var downloadSection = document.getElementById("download");
+  var anchorCorrection = null;
+  function cancelAnchorCorrection() {
+    if (anchorCorrection) { anchorCorrection.cancelled = true; anchorCorrection = null; }
+  }
+  ["wheel", "touchmove", "keydown"].forEach(function(type){
+    window.addEventListener(type, cancelAnchorCorrection, { passive: true });
+  });
+  document.querySelectorAll('a[href="#download"]').forEach(function(link){
+    link.addEventListener("click", function(event){
+      var main = document.querySelector("main");
+      /* Na vista de Privacidade/Termos, quem cuida é a rota por hash */
+      if (!downloadSection || (main && main.hidden)) return;
+      event.preventDefault();
+      if (window.location.hash !== "#download") {
+        try { history.pushState(null, "", "#download"); }
+        catch (e) { window.location.hash = "download"; }
+      }
+      var behavior = reducedMotion.matches ? "instant" : "smooth";
+      downloadSection.scrollIntoView({ behavior: behavior, block: "start" });
+      cancelAnchorCorrection();
+      var correction = { cancelled: false, lastY: window.scrollY };
+      anchorCorrection = correction;
+      [600, 1100, 1700, 2400].forEach(function(delay){
+        window.setTimeout(function(){
+          if (correction.cancelled) return;
+          var y = window.scrollY;
+          if (Math.abs(y - correction.lastY) > 2) { correction.lastY = y; return; }
+          var top = downloadSection.getBoundingClientRect().top;
+          var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          /* 96px é o scroll-margin-top da seção; perto do fim da página
+             ela pode não alcançar essa posição, e tudo bem */
+          if (Math.abs(top - 96) > 8 && y < maxScroll - 2) {
+            downloadSection.scrollIntoView({ behavior: behavior, block: "start" });
+            correction.lastY = window.scrollY;
+          }
+        }, delay);
+      });
+    });
+  });
 
   /* Entrada suave das seções */
   var revealEls = document.querySelectorAll(".reveal");
