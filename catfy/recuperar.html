@@ -20,42 +20,43 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-    background:#0b0b10;color:#f5f5f7;padding:24px 18px;
+    background:#17171f;color:#141419;padding:22px 16px;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{width:100%;max-width:430px}
-  .marca{text-align:center;margin-bottom:22px}
-  .marca .nome{font-size:34px;font-weight:900;letter-spacing:.14em}
-  .marca .nome span{color:#ff4d4d}
-  .marca .sub{color:#9a9aa6;font-size:13px;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
-  .cartao{background:#15151d;border:1px solid #262633;border-radius:24px;padding:28px 24px}
-  h1{font-size:22px;margin:0 0 8px;line-height:1.25}
-  p{color:#b9b9c4;line-height:1.55;margin:0 0 16px;font-size:15px}
-  label{display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px}
-  input{width:100%;padding:14px 15px;border-radius:14px;border:1px solid #333344;
-    background:#0e0e14;color:#f5f5f7;font-size:16px;outline:none}
-  input:focus{border-color:#ff4d4d}
-  button{width:100%;margin-top:20px;padding:15px 18px;border:0;border-radius:999px;
-    background:#f5f5f7;color:#0b0b10;font-size:16px;font-weight:800;cursor:pointer}
+  main{width:100%;max-width:440px}
+  /* Card no estilo do QRCat: vermelho, texto preto, gato no topo.
+     Sem QR e sem linhas de música, como pedido. */
+  .cartao{background:#f05252;border-radius:30px;padding:26px 24px 30px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .topo{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .topo .rotulo{font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding-top:8px}
+  .topo img{width:74px;height:74px;object-fit:contain}
+  h1{font-size:30px;margin:10px 0 10px;line-height:1.15;font-weight:900}
+  p{color:#2b1414;line-height:1.55;margin:0 0 16px;font-size:15.5px}
+  label{display:block;font-size:13.5px;font-weight:800;margin:16px 0 7px}
+  input{width:100%;padding:14px 15px;border-radius:14px;border:2px solid rgba(20,20,25,.25);
+    background:#fff5f2;color:#141419;font-size:16px;outline:none}
+  input:focus{border-color:#141419}
+  button{width:100%;margin-top:20px;padding:16px 18px;border:0;border-radius:999px;
+    background:#141419;color:#fff;font-size:16.5px;font-weight:800;cursor:pointer}
   button:disabled{opacity:.55;cursor:wait}
-  button.secundario{background:#23232e;color:#f5f5f7}
-  .aviso{border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.5;margin:0 0 16px;display:none}
-  .aviso.erro{display:block;background:#3a1414;color:#ffb4b4;border:1px solid #6b2222}
-  .aviso.ok{display:block;background:#12301c;color:#a9e8bf;border:1px solid #1f5c33}
-  .divisor{display:flex;align-items:center;gap:12px;color:#777784;font-size:12.5px;
+  button.secundario{background:transparent;color:#141419;border:2px solid #141419}
+  .aviso{border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.5;margin:14px 0 4px;display:none;font-weight:600}
+  .aviso.erro{display:block;background:#141419;color:#ffb4b4}
+  .aviso.ok{display:block;background:#fff5f2;color:#14532d;border:2px solid #14532d}
+  .divisor{display:flex;align-items:center;gap:12px;color:#5c1a1a;font-size:12.5px;font-weight:800;
     text-transform:uppercase;letter-spacing:.12em;margin:26px 0 2px}
-  .divisor::before,.divisor::after{content:"";flex:1;height:1px;background:#262633}
-  .rodape{text-align:center;color:#777784;font-size:13px;margin-top:20px;line-height:1.6}
+  .divisor::before,.divisor::after{content:"";flex:1;height:2px;background:rgba(20,20,25,.3)}
+  .rodape{text-align:center;color:#9a9aa6;font-size:13px;margin-top:20px;line-height:1.6}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-  <div class="marca">
-    <div class="nome">CATFY<span>.</span></div>
-    <div class="sub">Gloobal Studio</div>
-  </div>
-
   <section class="cartao">
+    <div class="topo">
+      <div class="rotulo">Catfy · Recuperação</div>
+      <img src="logo-preto.png" alt="Logotipo do Catfy" width="512" height="512">
+    </div>
     <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
     <!-- Sem sessão válida: link expirado / já usado / acesso direto -->
@@ -109,7 +110,7 @@
     </div>
   </section>
 
-  <p class="rodape">Catfy · Gloobal Studio<br>
+  <p class="rodape">Catfy Gloobal Studio<br>
      Nunca pedimos sua senha por e-mail, mensagem ou telefone.</p>
 </main>
 
