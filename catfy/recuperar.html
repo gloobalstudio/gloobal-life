@@ -1,0 +1,248 @@
+<!doctype html>
+<!-- Catfy — página pública de recuperação de conta (Gloobal Studio).
+     Publicação gratuita (GitHub Pages): repositório
+     gloobalstudio/gloobal-life como catfy/recuperar.html →
+     https://gloobalstudio.github.io/gloobal-life/catfy/recuperar.html
+     É o redirect_to do e-mail de recuperação do Supabase Auth
+     (POST /auth/v1/recover) e da confirmação de troca de e-mail.
+     A sessão chega no fragmento (#access_token=...&type=recovery);
+     o token fica só na memória desta página, é removido da barra de
+     endereço na hora e nunca é gravado, registrado ou enviado a
+     terceiros — só volta ao Supabase Auth no PUT /auth/v1/user. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Recuperar conta · Catfy</title>
+<meta name="description" content="Crie uma senha nova ou atualize o e-mail da sua conta Catfy.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0b0b10;color:#f5f5f7;padding:24px 18px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{width:100%;max-width:430px}
+  .marca{text-align:center;margin-bottom:22px}
+  .marca .nome{font-size:34px;font-weight:900;letter-spacing:.14em}
+  .marca .nome span{color:#ff4d4d}
+  .marca .sub{color:#9a9aa6;font-size:13px;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
+  .cartao{background:#15151d;border:1px solid #262633;border-radius:24px;padding:28px 24px}
+  h1{font-size:22px;margin:0 0 8px;line-height:1.25}
+  p{color:#b9b9c4;line-height:1.55;margin:0 0 16px;font-size:15px}
+  label{display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px}
+  input{width:100%;padding:14px 15px;border-radius:14px;border:1px solid #333344;
+    background:#0e0e14;color:#f5f5f7;font-size:16px;outline:none}
+  input:focus{border-color:#ff4d4d}
+  button{width:100%;margin-top:20px;padding:15px 18px;border:0;border-radius:999px;
+    background:#f5f5f7;color:#0b0b10;font-size:16px;font-weight:800;cursor:pointer}
+  button:disabled{opacity:.55;cursor:wait}
+  button.secundario{background:#23232e;color:#f5f5f7}
+  .aviso{border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.5;margin:0 0 16px;display:none}
+  .aviso.erro{display:block;background:#3a1414;color:#ffb4b4;border:1px solid #6b2222}
+  .aviso.ok{display:block;background:#12301c;color:#a9e8bf;border:1px solid #1f5c33}
+  .divisor{display:flex;align-items:center;gap:12px;color:#777784;font-size:12.5px;
+    text-transform:uppercase;letter-spacing:.12em;margin:26px 0 2px}
+  .divisor::before,.divisor::after{content:"";flex:1;height:1px;background:#262633}
+  .rodape{text-align:center;color:#777784;font-size:13px;margin-top:20px;line-height:1.6}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">
+    <div class="nome">CATFY<span>.</span></div>
+    <div class="sub">Gloobal Studio</div>
+  </div>
+
+  <section class="cartao">
+    <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+    <!-- Sem sessão válida: link expirado / já usado / acesso direto -->
+    <div id="estadoSemLink" hidden>
+      <h1>Este link não está mais válido</h1>
+      <p>Links de recuperação valem por pouco tempo e só podem ser usados uma vez.
+         Peça um novo e-mail de recuperação no aplicativo Catfy, na tela de entrada
+         (“Esqueci minha senha”), ou fale com o suporte da Gloobal Studio.</p>
+    </div>
+
+    <!-- type=email_change confirmado -->
+    <div id="estadoEmailOk" hidden>
+      <h1>E-mail atualizado ✓</h1>
+      <p>Pronto! O e-mail da sua conta Catfy foi confirmado. A partir de agora,
+         entre no aplicativo usando o novo e-mail e a sua senha.</p>
+    </div>
+
+    <!-- Formulário principal (recovery / magiclink / signup) -->
+    <div id="estadoFormulario" hidden>
+      <h1 id="tituloForm">Criar uma senha nova</h1>
+      <p id="textoForm">Escolha uma senha nova para a sua conta Catfy. Depois é só
+         voltar ao aplicativo e entrar com ela.</p>
+
+      <form id="formSenha" novalidate>
+        <label for="senha">Nova senha</label>
+        <input id="senha" type="password" autocomplete="new-password"
+               placeholder="Pelo menos 8 caracteres">
+        <label for="senha2">Repita a nova senha</label>
+        <input id="senha2" type="password" autocomplete="new-password"
+               placeholder="Digite a mesma senha de novo">
+        <button type="submit" id="btnSenha">Salvar nova senha</button>
+      </form>
+
+      <div class="divisor">ou</div>
+
+      <form id="formEmail" novalidate>
+        <label for="novoEmail">Atualizar o e-mail da conta</label>
+        <input id="novoEmail" type="email" inputmode="email" autocomplete="email"
+               placeholder="novo@email.com">
+        <button type="submit" class="secundario" id="btnEmail">Enviar confirmação para o novo e-mail</button>
+      </form>
+      <p style="margin-top:14px;font-size:13.5px">Ao trocar o e-mail, enviamos um link de
+         confirmação para o endereço novo. O e-mail só muda depois que você clicar nele.</p>
+    </div>
+
+    <!-- Sucesso da senha -->
+    <div id="estadoSenhaOk" hidden>
+      <h1>Senha atualizada ✓</h1>
+      <p>Sua senha nova já está valendo. Volte ao aplicativo Catfy e entre com
+         o seu e-mail e a senha que você acabou de criar.</p>
+    </div>
+  </section>
+
+  <p class="rodape">Catfy · Gloobal Studio<br>
+     Nunca pedimos sua senha por e-mail, mensagem ou telefone.</p>
+</main>
+
+<script>
+"use strict";
+var SUPABASE_URL = "https://imsrymfabtcxdxsrewti.supabase.co";
+// Chave publishable (pública por desenho; quem protege os dados é o Auth/RLS).
+var PUBLISHABLE_KEY = "sb_publishable_64MoJtCOXtmbyUAlVBm-qw_sdPYhfzL";
+var PAGINA = "https://gloobalstudio.github.io/gloobal-life/catfy/recuperar.html";
+
+// Lê o fragmento e limpa a barra de endereço imediatamente: o token
+// não fica no histórico nem pode vazar por compartilhamento da URL.
+var params = new URLSearchParams(location.hash.replace(/^#/, ""));
+var query = new URLSearchParams(location.search);
+var accessToken = params.get("access_token") || "";
+var tipo = params.get("type") || query.get("type") || "";
+var erroFragmento = params.get("error_description") || params.get("error") || "";
+if (location.hash) {
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
+function mostrar(id) {
+  ["estadoSemLink", "estadoEmailOk", "estadoFormulario", "estadoSenhaOk"]
+    .forEach(function (x) { document.getElementById(x).hidden = x !== id; });
+}
+function aviso(texto, ok) {
+  var el = document.getElementById("aviso");
+  el.textContent = texto;
+  el.className = "aviso " + (ok ? "ok" : "erro");
+}
+function limparAviso() {
+  var el = document.getElementById("aviso");
+  el.textContent = "";
+  el.className = "aviso";
+}
+
+// PUT /auth/v1/user com a sessão de recuperação (nunca registra o token).
+function atualizarUsuario(corpo, comRedirect) {
+  var url = SUPABASE_URL + "/auth/v1/user" +
+    (comRedirect ? "?redirect_to=" + encodeURIComponent(PAGINA) : "");
+  return fetch(url, {
+    method: "PUT",
+    headers: {
+      "apikey": PUBLISHABLE_KEY,
+      "Authorization": "Bearer " + accessToken,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(corpo)
+  }).then(function (res) {
+    return res.json().catch(function () { return {}; })
+      .then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+  });
+}
+function mensagemErro(r, padrao) {
+  var msg = (r.data && (r.data.msg || r.data.message || r.data.error_description)) || "";
+  if (/same.*password|different from the old/i.test(msg))
+    return "A senha nova precisa ser diferente da senha atual.";
+  if (/password.*(short|weak|at least)/i.test(msg))
+    return "A senha precisa ter pelo menos 8 caracteres.";
+  if (/already.*(registered|exists)|email.*exists/i.test(msg))
+    return "Já existe uma conta Catfy com esse e-mail.";
+  if (r.status === 401 || r.status === 403)
+    return "Este link expirou ou já foi usado. Peça um novo e-mail de recuperação no aplicativo.";
+  if (r.status === 429)
+    return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";
+  return padrao;
+}
+
+if (tipo === "email_change" && accessToken) {
+  mostrar("estadoEmailOk");
+} else if (accessToken && (tipo === "recovery" || tipo === "magiclink" || tipo === "signup" || tipo === "")) {
+  if (tipo === "magiclink") {
+    document.getElementById("tituloForm").textContent = "Você entrou pelo link do e-mail";
+    document.getElementById("textoForm").textContent =
+      "Sua sessão foi confirmada. Se quiser, crie uma senha nova ou atualize o e-mail da conta aqui embaixo.";
+  }
+  mostrar("estadoFormulario");
+} else {
+  mostrar("estadoSemLink");
+  if (erroFragmento) {
+    aviso("O link do e-mail expirou ou já foi usado. Peça um novo no aplicativo Catfy.", false);
+  }
+}
+
+document.getElementById("formSenha").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  limparAviso();
+  var senha = document.getElementById("senha").value;
+  var senha2 = document.getElementById("senha2").value;
+  if (senha.length < 8) { aviso("A senha precisa ter pelo menos 8 caracteres.", false); return; }
+  if (senha !== senha2) { aviso("As duas senhas não são iguais. Confira e tente de novo.", false); return; }
+  var btn = document.getElementById("btnSenha");
+  btn.disabled = true; btn.textContent = "Salvando…";
+  atualizarUsuario({ password: senha }, false).then(function (r) {
+    if (r.ok) {
+      accessToken = "";
+      mostrar("estadoSenhaOk");
+    } else {
+      btn.disabled = false; btn.textContent = "Salvar nova senha";
+      aviso(mensagemErro(r, "Não foi possível salvar a senha agora. Tente de novo em alguns instantes."), false);
+    }
+  }, function () {
+    btn.disabled = false; btn.textContent = "Salvar nova senha";
+    aviso("Sem conexão com o servidor. Verifique sua internet e tente de novo.", false);
+  });
+});
+
+document.getElementById("formEmail").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  limparAviso();
+  var email = document.getElementById("novoEmail").value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    aviso("Informe um e-mail válido.", false); return;
+  }
+  var btn = document.getElementById("btnEmail");
+  btn.disabled = true; btn.textContent = "Enviando…";
+  // PUT user {email}: o Supabase manda a confirmação para o endereço
+  // novo (type=email_change) e só troca depois do clique.
+  atualizarUsuario({ email: email }, true).then(function (r) {
+    btn.disabled = false; btn.textContent = "Enviar confirmação para o novo e-mail";
+    if (r.ok) {
+      aviso("Enviamos um link de confirmação para " + email +
+            ". Abra esse e-mail e clique no link para concluir a troca. " +
+            "Até lá, o e-mail atual continua valendo.", true);
+      document.getElementById("novoEmail").value = "";
+    } else {
+      aviso(mensagemErro(r, "Não foi possível pedir a troca de e-mail agora. Tente de novo."), false);
+    }
+  }, function () {
+    btn.disabled = false; btn.textContent = "Enviar confirmação para o novo e-mail";
+    aviso("Sem conexão com o servidor. Verifique sua internet e tente de novo.", false);
+  });
+});
+</script>
+</body>
+</html>
