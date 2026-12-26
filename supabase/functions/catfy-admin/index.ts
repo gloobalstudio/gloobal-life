@@ -23,7 +23,11 @@
 // - Toda ação administrativa grava admin_audit_log sem segredos.
 // =====================================================================
 
-const FUNCTION_BUILD = "2026-12-25-admin-panel-1";
+const FUNCTION_BUILD = "2026-12-26-admin-recovery-email-1";
+// Página pública (GitHub Pages) que recebe o link do e-mail de
+// recuperação/confirmação e cria a senha nova ou confirma o e-mail.
+const RECOVERY_PAGE =
+  "https://gloobalstudio.github.io/gloobal-life/catfy/recuperar.html";
 const OWNER_EMAIL = "israel.gloobal@gmail.com";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -94,6 +98,21 @@ function supabaseEnv(): Env | null {
     usableServiceKey(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   if (!url || !serviceKey) return null;
   return { url, serviceKey };
+}
+
+// Chave publishable/anon (pública) para chamar o /auth/v1/recover
+// como cliente comum: é esse endpoint que manda o e-mail de
+// recuperação pelo Supabase Auth (template do painel). Nunca a
+// secret/service_role aqui.
+function publishableKey(): string | null {
+  const fromJson = secretKeyFromJson(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"));
+  if (fromJson) return fromJson;
+  for (const name of ["SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY"]) {
+    const v = Deno.env.get(name)?.trim();
+    if (v) return v;
+  }
+  const anonJson = secretKeyFromJson(Deno.env.get("SUPABASE_ANON_KEYS"));
+  return anonJson;
 }
 
 function serviceHeaders(env: Env): Record<string, string> {
@@ -449,6 +468,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const res = await authAdmin(env, "POST", "/admin/generate_link", {
           type: "recovery",
           email: loaded.target.email,
+          options: { redirect_to: RECOVERY_PAGE },
         });
         const props = (res.data?.properties ?? {}) as Record<string, unknown>;
         const link = asString(props.action_link) || asString(res.data?.action_link);
@@ -457,6 +477,49 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
         await audit(env, actor.user_id, loaded.id, "generate_recovery_link", {});
         return json({ ok: true, link });
+      }
+
+      case "send_recovery_email": {
+        // Só o dono encaminha e-mail de recuperação pelo painel.
+        if (actor.role !== "owner") {
+          return fail(403, "owner_required", "Só o dono pode enviar e-mail de recuperação.");
+        }
+        const loaded = await loadTarget();
+        if (loaded instanceof Response) return loaded;
+        const guard = guardSensitive(loaded.id, loaded.target);
+        if (guard) return guard;
+        if (!loaded.target.email) {
+          return fail(400, "user_without_email", "Essa conta não tem e-mail para recuperação.");
+        }
+        const apikey = publishableKey();
+        if (!apikey) {
+          return fail(503, "server_unavailable", "Servidor indisponível no momento.");
+        }
+        // Fluxo seguro do Supabase Auth: ele gera o token, manda o
+        // e-mail (template configurado no painel) e o link cai na
+        // página pública de recuperação. Nenhum token passa por aqui.
+        const res = await fetch(
+          `${env.url}/auth/v1/recover?redirect_to=${encodeURIComponent(RECOVERY_PAGE)}`,
+          {
+            method: "POST",
+            headers: {
+              apikey,
+              "Content-Type": "application/json",
+              Accept: "application/json",
+              "User-Agent": `catfy-admin/${FUNCTION_BUILD} (Supabase Edge Function)`,
+            },
+            body: JSON.stringify({ email: loaded.target.email }),
+          },
+        ).catch(() => null);
+        if (!res || !res.ok) {
+          if (res?.status === 429) {
+            return fail(429, "recovery_rate_limited", "Muitos e-mails de recuperação em pouco tempo. Aguarde alguns minutos e tente de novo.");
+          }
+          console.error(`catfy-admin recover falhou: HTTP ${res?.status ?? "rede"}`);
+          return fail(502, "recovery_email_failed", "Não foi possível enviar o e-mail de recuperação agora. Tente de novo.");
+        }
+        await audit(env, actor.user_id, loaded.id, "send_recovery_email", {});
+        return json({ ok: true, email: loaded.target.email });
       }
 
       case "confirm_email": {
@@ -591,12 +654,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (latestCode < 0 || minCode < 0) {
           return fail(400, "invalid_version_code", "Os códigos de versão precisam ser números inteiros a partir de zero.");
         }
-        if (latestCode > 0 && minCode > latestCode) {
+        if (minCode > latestCode) {
           return fail(400, "min_above_latest", "A versão mínima não pode ser maior que a versão mais nova.");
         }
         const downloadUrl = asString(body.download_url).trim();
-        if (downloadUrl !== "" && !downloadUrl.startsWith("https://")) {
-          return fail(400, "invalid_download_url", "O link de download precisa começar com https:// ou ficar vazio.");
+        const downloadHost = downloadUrl.startsWith("https://")
+          ? downloadUrl.slice("https://".length).split(/[/?#:]/)[0]
+          : "";
+        const hasValidDownload = downloadHost.length >= 4 &&
+          downloadHost.includes(".") &&
+          !downloadHost.startsWith(".") && !downloadHost.endsWith(".") &&
+          !/\s/.test(downloadUrl);
+        if (downloadUrl !== "" && !hasValidDownload) {
+          return fail(400, "invalid_download_url", "O link de download precisa ser um https:// válido ou ficar vazio.");
+        }
+        // Obrigatória/mínima sem versão nova e sem download válido
+        // prenderia quem está em versão antiga sem caminho de saída:
+        // o aplicativo ignora, e aqui nem grava.
+        if ((body.mandatory === true || minCode > 0) &&
+            (latestCode <= 0 || !hasValidDownload)) {
+          return fail(400, "mandatory_without_download", "Atualização obrigatória ou versão mínima exigem código da versão nova maior que zero e link de download https válido.");
         }
         const appConfig = await rpc(env, "catfy_admin_update_app_config", {
           p_actor: actor.user_id,
