@@ -1,11 +1,18 @@
 {
+  "versionCode": 50,
+  "versionName": "0.5.2",
+  "minVersionCode": 0,
   "latest_version_code": 50,
   "latest_version_name": "0.5.2",
   "min_version_code": 0,
   "mandatory": false,
+  "downloadUrl": "https://muse.ai/files/1034945459692677/29270786595951254/8cufr9vduwnyc8agyl4qgl89/catfy-0.5.2.apk",
   "download_url": "https://muse.ai/files/1034945459692677/29270786595951254/8cufr9vduwnyc8agyl4qgl89/catfy-0.5.2.apk",
+  "releaseNotes": "Me Surpreenda pelo seu estilo, Lyrics flutuantes, linha de progresso na Ilha, mascotes especiais, abertura nova, recuperação de acesso e correções.",
   "release_notes": "Me Surpreenda pelo seu estilo, Lyrics flutuantes, linha de progresso na Ilha, mascotes especiais, abertura nova, recuperação de acesso e correções.",
+  "sizeBytes": 6579485,
   "size_bytes": 6579485,
+  "publishedAt": "2026-12-26",
   "published_at": "2026-12-26",
   "sha256": "d9994fb991cb4e2243f45c297fb86adc471247538bf8fc82a931df59feea8efd"
 }
