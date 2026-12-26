@@ -1,215 +1,1564 @@
 <!doctype html>
-<!-- Catfy — página pública do link compartilhado https.
-
-     Publicação (grátis, GitHub Pages): este arquivo vai para o
-     repositório gloobalstudio/gloobal-life como catfy/index.html e
-     fica em https://gloobalstudio.github.io/gloobal-life/catfy/
-     (instruções completas em README.md nesta pasta).
-
-     Por que não no Supabase: o domínio compartilhado *.supabase.co
-     serve HTML como texto puro, então a página nunca renderizava.
-     Aqui ela renderiza sempre. Com o App Link verificado
-     (assetlinks.json na raiz de gloobalstudio.github.io) o Android
-     nem abre esta página: o clique vai direto ao Catfy. Sem
-     verificação, esta página tenta abrir o aplicativo via
-     intent:// com pacote br.rabbitfi.app e, sem o aplicativo,
-     cai no download de app_config.download_url.
-
-     Formatos aceitos:
-       ?c=<CODIGO>                 código curto do servidor
-       ?code=<tipo>/<id>&t=<nome>  destino offline mínimo
-       /c/<CODIGO> e /code/<tipo>/<id>?t=  (se um dia roteado)
-     Sem login e sem dado de conta: só o que já estava no link. -->
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Catfy</title>
-<meta name="description" content="Música e podcasts grátis, sem anúncios.">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#ffffff" />
+<meta name="description" content="Catfy — aplicativo brasileiro de música e podcasts. Clicou, tocou: Lyrics sincronizadas, Catfy Together, QRCat, identificador de música e muito mais." />
+<link rel="icon" href="assets/img-00.png.b64" media="(prefers-color-scheme: light)" />
+<link rel="icon" href="assets/img-01.png.b64" media="(prefers-color-scheme: dark)" />
+<title>Catfy — sete vidas, uma trilha pra cada uma</title>
 <meta property="og:title" content="Catfy">
-<meta property="og:description" content="Alguém compartilhou com você no Catfy. Música e podcasts grátis, sem anúncios.">
+<meta property="og:description" content="Música e podcasts grátis, sem anúncios. Baixe o Catfy para Android.">
+<meta property="og:url" content="https://gloobalstudio.github.io/gloobal-life/catfy/">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b10;color:#f5f5f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}
-  main{max-width:420px;width:100%;text-align:center}
-  .gato{width:128px;height:128px;object-fit:contain}
-  h1{font-size:28px;margin:16px 0 6px;overflow-wrap:anywhere}
-  p{color:#b9b9c4;margin:0 0 28px;overflow-wrap:anywhere}
-  a{display:block;padding:16px 20px;border-radius:999px;font-weight:700;text-decoration:none;margin:0 0 12px}
-  .abrir{background:#f5f5f7;color:#0b0b10}
-  .baixar{background:#23232e;color:#f5f5f7}
-  .aviso{font-size:14px}
-  [hidden]{display:none!important}
+  :root{
+    color-scheme:light;
+    --bg:#ffffff; --panel:#f5f5f4; --card:#f5f5f4; --card-2:#ececea;
+    --text:#111113; --muted:#626268; --faint:#8b8b91;
+    --header-bg:rgba(255,255,255,.88); --header-line:rgba(17,17,19,.07);
+    --soft-hover:#e3e3e0; --track:#e9e9e7; --lyric-off:#b9b9be;
+    --primary-bg:#111113; --primary-text:#ffffff;
+    --toast-bg:#111113; --toast-text:#ffffff;
+    --footer-bg:#101114; --footer-text:#f6f7f9; --footer-muted:#a9b0bc; --footer-line:#262b35;
+    --accent:#ff4d4f; --accent-deep:#c92f35; --accent-soft:#ffe7e7; --on-accent:#1a0505;
+    --accent-ink:color-mix(in srgb,var(--accent) 72%,#000);
+    --radius:22px; --toggle-border:rgba(17,17,19,.34); --toggle-border-hover:rgba(17,17,19,.55);
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0a0c0f; --panel:#14171d; --card:#1a1e26; --card-2:#212632;
+    --text:#f6f7f9; --muted:#a9b0bc; --faint:#767e8c;
+    --header-bg:rgba(10,12,15,.86); --header-line:rgba(255,255,255,.06);
+    --soft-hover:#2a303d; --track:#0d0f13; --lyric-off:#4c5462;
+    --primary-bg:var(--accent); --primary-text:var(--on-accent);
+    --toast-bg:#f6f7f9; --toast-text:#101216;
+    --footer-bg:#050607;
+    --accent-soft:#3a1d20;
+    --accent-ink:var(--accent); --toggle-border:rgba(255,255,255,.38); --toggle-border-hover:rgba(255,255,255,.62);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; background:var(--bg)}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:15.5px; line-height:1.55; letter-spacing:-.012em;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    transition:background-color .45s ease,color .45s ease;
+  }
+  h1,h2,h3{font-family:"Inter",system-ui,sans-serif; line-height:1.02; letter-spacing:-.045em; margin:0}
+  p{margin:0}
+  img{display:block; max-width:100%}
+  a{color:inherit; text-decoration:none}
+  button{font:inherit; cursor:pointer; border:0; background:none; color:inherit; min-height:44px}
+  .wrap{width:min(1020px,100% - 48px); margin-inline:auto}
+  .accent{color:var(--accent-ink)}
+  ::selection{background:var(--accent); color:var(--on-accent)}
+  ::view-transition-old(root),::view-transition-new(root){animation:none; mix-blend-mode:normal}
+  ::view-transition-old(root){z-index:1}
+  ::view-transition-new(root){z-index:2}
+  section{scroll-margin-top:96px}
+
+  /* ---------- topo ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:var(--header-bg); border-bottom:1px solid var(--header-line);
+    backdrop-filter:blur(16px) saturate(1.35); -webkit-backdrop-filter:blur(16px) saturate(1.35);
+    transition:background-color .45s ease,border-color .45s ease;
+  }
+  .nav{display:flex; align-items:center; gap:24px; height:72px}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:750; font-size:21px; letter-spacing:-.045em}
+  .brand img{width:34px; height:auto; filter:invert(1); transition:filter .45s ease}
+  :root[data-theme="dark"] header .brand img{filter:none}
+  .nav nav{display:flex; gap:24px; margin-left:10px; font-weight:600; font-size:14.5px; color:var(--muted)}
+  .nav nav a{padding:10px 2px}
+  .nav nav a:hover{color:var(--text)}
+  .nav .spacer{flex:1}
+  .theme-toggle{
+    position:relative; flex:none; width:44px; height:44px; min-height:44px; border-radius:50%;
+    display:grid; place-items:center; color:var(--text); background:transparent;
+    border:1.5px solid var(--toggle-border);
+    transition:background-color .3s ease,border-color .3s ease,transform .18s ease;
+  }
+  .theme-toggle:hover{background:var(--card); border-color:var(--toggle-border-hover)}
+  .theme-toggle:active{transform:scale(.94)}
+  .theme-toggle:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+  .theme-toggle svg{
+    position:absolute; width:20px; height:20px;
+    transition:opacity .35s ease,transform .6s cubic-bezier(.2,.9,.25,1.15);
+  }
+  .theme-toggle .sun{opacity:1; transform:rotate(0deg) scale(1)}
+  .theme-toggle .moon{opacity:0; transform:rotate(-70deg) scale(.6)}
+  :root[data-theme="dark"] .theme-toggle .sun{opacity:0; transform:rotate(70deg) scale(.6)}
+  :root[data-theme="dark"] .theme-toggle .moon{opacity:1; transform:rotate(0deg) scale(1)}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    padding:12px 23px; border-radius:999px; font-weight:650; font-size:14.5px; letter-spacing:-.02em;
+    transition:transform .18s ease, background .3s ease, color .3s ease, filter .18s ease; white-space:nowrap;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-accent{background:var(--primary-bg); color:var(--primary-text)}
+  .btn-accent:hover{filter:brightness(1.12)}
+  .btn-soft{background:var(--card-2); color:var(--text)}
+  .btn-soft:hover{background:var(--soft-hover)}
+  .btn-light{background:#f6f7f9; color:#101216}
+  .btn-nav{padding:11px 22px; font-size:14.5px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:44px 0 0; text-align:center}
+  .hero-pill{
+    display:inline-flex; align-items:center; gap:9px; background:var(--card);
+    padding:8px 16px; border-radius:999px; font-weight:650; font-size:13.5px; color:var(--muted);
+    transition:background-color .45s ease,color .45s ease;
+  }
+  .hero-pill .dot{width:9px; height:9px; border-radius:50%; background:var(--accent)}
+  .hero h1{font-size:clamp(44px,7vw,72px); font-weight:720; max-width:1020px; margin:22px auto 0; line-height:1.08; letter-spacing:-.05em}
+  .hero h1 .line{display:block; white-space:nowrap}
+  .logo-cycle{
+    position:relative; display:inline-block; vertical-align:baseline;
+    width:.8em; height:.8em; margin:0 .04em; border-radius:.22em;
+    transform:translateY(.1em); overflow:hidden; background:transparent;
+  }
+  .logo-cycle img{
+    width:100%; height:100%; object-fit:contain; background:#fff; border-radius:.22em;
+    box-shadow:0 6px 18px rgba(17,17,19,.14);
+    transition:transform .26s cubic-bezier(.2,.9,.25,1.15),opacity .26s ease;
+  }
+  .logo-cycle.flip img{transform:translateY(-46%) scale(.82); opacity:0}
+  .logo-cycle.enter img{transform:translateY(46%) scale(.82); opacity:0; transition:none}
+  .hero-logo{margin:22px auto 0; display:flex; flex-direction:column; align-items:center; position:relative}
+  .hero-logo::before{
+    content:""; position:absolute; top:50%; left:50%; width:340px; height:260px;
+    transform:translate(-50%,-58%); pointer-events:none;
+    background:radial-gradient(50% 50% at 50% 50%, rgba(17,17,19,.06), transparent 70%);
+  }
+  :root[data-theme="dark"] .hero-logo::before{
+    background:radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,.08), transparent 70%);
+  }
+  .hero-logo img{
+    display:block; width:clamp(108px,13.5vw,136px); height:auto; position:relative;
+    filter:drop-shadow(0 12px 16px rgba(15,23,42,.20));
+    transition:filter .45s ease;
+  }
+  :root[data-theme="dark"] .hero-logo img{
+    filter:invert(1) drop-shadow(0 12px 20px rgba(0,0,0,.55));
+  }
+  .hero-logo figcaption{
+    margin-top:16px; font-size:clamp(26px,3.4vw,34px); font-weight:800;
+    letter-spacing:-.045em; line-height:1; position:relative;
+  }
+  .hero .sub{max-width:540px; margin:18px auto 0; color:var(--muted); font-size:clamp(15px,1.6vw,16.5px); line-height:1.5}
+  .hero .cta{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:24px}
+  .hero .note{margin-top:14px; color:var(--faint); font-size:13.5px; font-weight:600}
+
+  .stage{
+    margin:34px auto 0; max-width:540px; background:var(--panel); border-radius:28px;
+    padding:22px 20px 18px; overflow:hidden; position:relative;
+    transition:background-color .45s ease;
+  }
+  .stage::before{
+    content:""; position:absolute; inset:auto -10% -55% -10%; height:70%;
+    background:radial-gradient(50% 100% at 50% 100%, color-mix(in srgb,var(--accent) 24%,transparent), transparent 70%);
+    pointer-events:none;
+  }
+  #telas{scroll-margin-top:96px}
+  /* carrossel no mesmo espírito do carrossel da Home do app:
+     card grande no centro, próximos cards como faixas laterais */
+  .carousel{
+    --cw:min(192px,50vw);
+    position:relative; height:calc(var(--cw) * 2.106 + 16px);
+    touch-action:pan-y; cursor:grab; outline:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .carousel.dragging{cursor:grabbing}
+  .carousel:focus-visible{outline:2px solid var(--accent); outline-offset:4px; border-radius:28px}
+  .car-card{
+    position:absolute; left:50%; top:8px; padding:0; min-height:0;
+    width:var(--cw); height:calc(var(--cw) * 2.106);
+    border-radius:26px; overflow:hidden; background:#0a0c0f;
+    transform:translateX(-50%); text-align:left;
+    box-shadow:0 18px 44px rgba(0,0,0,.22);
+    user-select:none; -webkit-user-select:none;
+  }
+  .car-card img{
+    position:absolute; top:0; left:50%; height:100%; width:auto; max-width:none;
+    transform:translateX(-50%); pointer-events:none;
+  }
+  .car-shade{
+    position:absolute; inset:auto 0 0 0; height:34%; pointer-events:none;
+    background:linear-gradient(to top,rgba(4,5,8,.78),rgba(4,5,8,0));
+  }
+  .car-meta{position:absolute; left:16px; right:64px; bottom:14px; color:#fff; pointer-events:none}
+  .car-meta b{display:block; font-size:16.5px; font-weight:750; letter-spacing:-.02em; line-height:1.15}
+  .car-meta span{display:block; font-size:12.5px; font-weight:600; opacity:.85; margin-top:2px; line-height:1.3}
+  .car-play{
+    position:absolute; right:14px; bottom:14px; width:40px; height:40px; border-radius:50%;
+    background:#fff; display:grid; place-items:center; pointer-events:none;
+    box-shadow:0 6px 18px rgba(0,0,0,.3);
+  }
+  .car-play svg{width:15px; height:15px; margin-left:2px}
+  .car-controls{
+    position:relative; display:flex; align-items:center; justify-content:center; gap:14px; margin-top:6px;
+  }
+  .car-arrow{
+    flex:none; width:40px; height:40px; min-height:40px; border-radius:50%;
+    display:grid; place-items:center; color:var(--text); background:transparent;
+    border:1.5px solid var(--toggle-border);
+    transition:background-color .3s ease,border-color .3s ease,transform .18s ease,opacity .25s ease;
+  }
+  .car-arrow:hover{background:var(--card); border-color:var(--toggle-border-hover)}
+  .car-arrow:active{transform:scale(.94)}
+  .car-arrow:disabled{opacity:.32; cursor:default; transform:none}
+  .car-arrow svg{width:16px; height:16px}
+  .car-dots{display:flex; align-items:center; gap:2px}
+  .car-dot{
+    width:19px; height:24px; min-height:24px; padding:0; border-radius:50%;
+    display:grid; place-items:center; background:transparent;
+  }
+  .car-dot i{
+    display:block; width:7px; height:7px; border-radius:99px; background:var(--soft-hover);
+    transition:width .3s ease,background-color .3s ease;
+  }
+  .car-dot[aria-current="true"] i{width:20px; background:var(--accent)}
+  .stage figcaption{position:relative; padding:8px 10px 2px; color:var(--muted); font-weight:600; font-size:14px; text-align:center}
+  .stage figcaption b{color:var(--text)}
+  .car-hint{position:relative; text-align:center; color:var(--faint); font-size:12.5px; font-weight:600; padding-bottom:2px}
+  .visually-hidden{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  figure{margin:0}
+
+  /* ---------- faixa de recursos ---------- */
+  .strip{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:34px 0 4px}
+  .strip span{background:var(--card); color:var(--muted); font-weight:650; font-size:13.5px; padding:9px 16px; border-radius:999px; transition:background-color .45s ease,color .45s ease}
+  .strip span b{color:var(--text)}
+
+  /* ---------- aplicativos ---------- */
+  .apps{padding:48px 0 0}
+  .apps-head{text-align:center; max-width:760px; margin-inline:auto}
+  .apps-head h2{font-size:clamp(27px,3.4vw,40px); font-weight:720}
+  .apps-head p{color:var(--muted); font-size:15.5px; margin-top:12px; max-width:520px; margin-inline:auto}
+  .app-cards{display:grid; grid-template-columns:minmax(0,440px); justify-content:center; margin-top:26px}
+  .app-card{
+    border-radius:28px; overflow:hidden; position:relative;
+    padding:26px 26px 26px; text-align:center; display:flex; flex-direction:column; align-items:center;
+  }
+  .app-card .app-mark{height:34px; width:auto; margin-bottom:12px}
+  .app-card h3{font-size:clamp(28px,3vw,36px); font-weight:720}
+  .app-card .app-copy{max-width:360px; margin-top:10px; font-size:15px; font-weight:550; line-height:1.5}
+  .app-card .app-link{margin-top:18px; padding:11px 21px; border-radius:999px; font-weight:700; font-size:14.5px}
+  .app-card-catfy{background:var(--accent); color:var(--on-accent); transition:background-color .45s ease}
+  .app-card-catfy .app-copy{opacity:.82}
+  .app-card-catfy .app-link{background:#111113; color:#fff}
+  .app-shot{
+    margin-top:20px; width:min(148px,52%); overflow:hidden;
+    border-radius:20px; background:#000; box-shadow:0 24px 60px rgba(0,0,0,.24);
+  }
+  .app-shot img{width:100%; height:auto}
+  /* ---------- seções ---------- */
+  .section{padding:48px 0 0}
+  .kicker{font-weight:700; font-size:14px; letter-spacing:-.015em; color:var(--accent-ink)}
+  .section h2{font-size:clamp(26px,3.3vw,39px); font-weight:720; max-width:640px; margin-top:10px}
+  .section .lead{color:var(--muted); max-width:520px; margin-top:12px; font-size:15.5px}
+  .head-row{display:flex; align-items:flex-end; justify-content:space-between; gap:32px; flex-wrap:wrap}
+
+  /* ---------- bento de recursos ---------- */
+  .bento{display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-top:28px}
+  .tile{background:var(--card); border-radius:var(--radius); padding:20px; overflow:hidden; position:relative; transition:background-color .45s ease}
+  .tile h3{font-size:19px; font-weight:720}
+  .tile p{color:var(--muted); margin-top:8px; font-size:14.5px}
+  .tile .tag{display:inline-block; font-weight:700; font-size:12.5px; letter-spacing:-.01em; color:var(--accent-ink); margin-bottom:12px}
+  .span-3{grid-column:span 3} .span-2{grid-column:span 2} .span-4{grid-column:span 4} .span-6{grid-column:span 6}
+
+  .tile-hero{background:var(--accent); color:var(--on-accent); display:grid; grid-template-columns:1.15fr .85fr; gap:24px; align-items:center; padding:24px}
+  .tile-hero .tag{color:var(--on-accent); opacity:.65}
+  .tile-hero h3{font-size:clamp(23px,2.6vw,31px)}
+  .tile-hero p{color:var(--on-accent); opacity:.82; font-size:15px; font-weight:600}
+  .tile-hero .shot{border-radius:18px; overflow:hidden; width:min(148px,100%); justify-self:center; background:#000}
+  .tile-hero .shot img{width:100%; height:auto}
+
+  .lyrics-lines{margin-top:26px; display:grid; gap:6px; font-family:"Inter"; font-weight:700; font-size:21px}
+  .lyrics-lines span{color:var(--lyric-off); transition:color .3s}
+  .lyrics-lines span.now{color:var(--text)}
+  .lyrics-lines span.now em{font-style:normal; color:var(--accent-ink)}
+
+  .wave{display:flex; align-items:center; gap:5px; height:74px; margin-top:26px}
+  .wave i{flex:1; background:var(--accent); border-radius:99px; min-height:8px; animation:wave 1.15s ease-in-out infinite alternate}
+  @keyframes wave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+
+  .tile-shot{padding:0; display:grid; grid-template-columns:1fr 1fr; align-items:center}
+  .tile-shot .txt{padding:20px}
+  .tile-shot .img{padding:16px 16px 16px 0; display:flex; justify-content:center}
+  .tile-shot .img img{width:min(138px,100%); height:auto; border-radius:18px; background:#000}
+  .tile-img{margin:16px auto 0; border-radius:16px; overflow:hidden; width:min(148px,100%); background:#000}
+  .tile-img img{width:100%; height:auto}
+  .ident-flow{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; max-width:330px; margin-inline:auto}
+  .ident-flow .ident-shot{border-radius:16px; overflow:hidden; background:#000}
+  .ident-flow .ident-shot img{width:100%; height:auto}
+  .ident-flow figcaption{padding:12px 4px 0; color:var(--muted); font-size:13.5px; font-weight:700; line-height:1.35}
+  .ident-flow figcaption b{color:var(--text)}
+
+  .profile-banner{background:var(--accent-deep); border-radius:18px; padding:18px; margin-top:20px}
+  .profile-banner .who{display:flex; align-items:center; gap:14px}
+  .profile-banner .avatar{width:56px; height:56px; border-radius:50%; background:#0d0f13; display:grid; place-items:center; flex:none}
+  .profile-banner .avatar img{width:72%}
+  .profile-banner .name{font-family:"Inter"; font-weight:800; font-size:20px; color:#fff}
+  .profile-banner .handle{color:rgba(255,255,255,.75); font-size:14px; font-weight:600}
+  .tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+  .tags span{background:rgba(0,0,0,.32); color:#fff; font-weight:700; font-size:13.5px; padding:7px 14px; border-radius:999px}
+
+  .swatches{display:flex; gap:10px; margin-top:20px; flex-wrap:wrap}
+  .swatch{width:40px; height:40px; border-radius:50%; padding:0; position:relative; transition:transform .15s}
+  .swatch:hover{transform:scale(1.1)}
+  .swatch[aria-pressed="true"]::after{
+    content:""; position:absolute; inset:-7px; border-radius:50%;
+    border:3px solid var(--text);
+  }
+  .theme-name{margin-top:16px; font-weight:800; color:var(--muted); font-size:14.5px}
+  .theme-name b{color:var(--text)}
+
+  .checks{list-style:none; margin:18px 0 0; padding:0; display:grid; gap:12px}
+  .checks li{display:flex; gap:12px; align-items:flex-start; color:var(--muted); font-weight:600; font-size:16px}
+  .checks li b{color:var(--text)}
+  .checks .ck{flex:none; width:24px; height:24px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; margin-top:1px}
+  .checks svg{width:13px; height:13px}
+
+
+  /* ---------- compartilhar ---------- */
+  .share-panel{
+    display:grid; grid-template-columns:1.12fr .88fr; gap:26px; align-items:center;
+    background:var(--card); border-radius:var(--radius); padding:24px; margin-top:28px;
+    transition:background-color .45s ease;
+  }
+  .share-card h3{font-size:19px}
+  .share-card p{color:var(--muted); margin-top:10px}
+  .share-figure{display:flex; flex-direction:column; align-items:center; gap:12px}
+  .share-figure img{width:min(168px,100%); height:auto; border-radius:20px; background:#000}
+  .share-figure figcaption{color:var(--muted); font-size:13.5px; font-weight:650; text-align:center; max-width:230px; line-height:1.4}
+  .share-figure figcaption b{color:var(--text)}
+  .steps{list-style:none; counter-reset:step; margin:20px 0 0; padding:0; display:grid; gap:14px}
+  .steps li{counter-increment:step; display:flex; gap:16px; align-items:flex-start}
+  .steps li::before{
+    content:counter(step); flex:none; width:36px; height:36px; border-radius:50%;
+    background:var(--accent); color:var(--on-accent); font-family:"Inter"; font-weight:800;
+    display:grid; place-items:center; font-size:16px;
+  }
+  .steps b{display:block; font-size:16.5px}
+  .steps span{color:var(--muted); font-size:15px}
+  .toggle{display:grid; grid-template-columns:1fr 1fr; background:var(--track); border-radius:999px; padding:5px; margin-top:20px}
+  .toggle button{border-radius:999px; padding:13px 10px; font-weight:700; font-size:15px; color:var(--muted); transition:background .18s,color .18s}
+  .toggle button[aria-pressed="true"]{background:var(--accent); color:var(--on-accent)}
+  .sim-result{margin-top:16px; background:var(--card-2); transition:background-color .45s ease; border-radius:18px; padding:18px}
+  .sim-result b{font-family:"Inter"; font-size:19px; display:block}
+  .sim-result p{color:var(--muted); margin-top:6px; font-size:15.5px}
+  .received{
+    display:none; margin-top:16px; background:var(--accent); color:var(--on-accent);
+    border-radius:var(--radius); padding:20px 22px; align-items:center; gap:18px; flex-wrap:wrap;
+  }
+  .received.show{display:flex}
+  .received img{width:48px}
+  .received b{font-family:"Inter"; font-size:23px; display:block}
+  .received p{font-weight:700; opacity:.85}
+  .received .btn{margin-left:auto}
+
+  /* ---------- download ---------- */
+  .download{
+    margin-top:56px; background:var(--accent); color:var(--on-accent);
+    border-radius:28px; padding:36px 28px; text-align:center; position:relative; overflow:hidden; transition:background-color .45s ease;
+  }
+  .download img.logo{width:58px; margin:0 auto}
+  .download h2{font-size:clamp(27px,3.8vw,42px); font-weight:720; margin-top:16px}
+  .download p{max-width:460px; margin:12px auto 0; font-weight:700; font-size:15px; opacity:.85}
+  .download .cta{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:26px}
+  .download .btn-dark{background:#101216; color:#f6f7f9}
+  .download .btn-ghost{background:rgba(0,0,0,.16); color:var(--on-accent)}
+  .download .fine{margin-top:22px; font-size:14px; font-weight:700; opacity:.7}
+
+  /* ---------- documentos legais (vistas próprias) ---------- */
+  [hidden]{display:none !important}
+  .legal-view{padding:36px 0 4px}
+  .legal-wrap{max-width:760px}
+  .legal-back{
+    display:inline-flex; align-items:center; gap:9px; padding:10px 20px 10px 16px;
+    border:1.5px solid var(--toggle-border); border-radius:999px;
+    font-weight:650; font-size:14.5px; color:var(--text); background:transparent;
+    transition:background-color .3s ease,border-color .3s ease,transform .18s ease;
+  }
+  .legal-back:hover{background:var(--card); border-color:var(--toggle-border-hover)}
+  .legal-back:active{transform:scale(.97)}
+  .legal-back svg{width:16px; height:16px; flex:none}
+  .legal-head{margin-top:34px}
+  .legal-head h2{font-size:clamp(32px,5vw,46px); font-weight:720; margin-top:10px; outline:none}
+  .legal-head .updated{color:var(--faint); font-weight:650; font-size:13.5px; margin-top:14px}
+  .legal-head .intro{color:var(--muted); font-size:17px; line-height:1.65; margin-top:16px; max-width:640px}
+  .legal-toc{background:var(--panel); border-radius:var(--radius); padding:22px 24px; margin-top:30px; transition:background-color .45s ease}
+  .legal-toc > b{font-size:13px; font-weight:750; letter-spacing:.06em; text-transform:uppercase; color:var(--faint)}
+  .legal-toc ol{list-style:none; counter-reset:toc; margin:14px 0 0; padding:0; display:grid; gap:2px}
+  @media (min-width:720px){ .legal-toc ol{grid-template-columns:1fr 1fr; column-gap:28px} }
+  .legal-toc li{counter-increment:toc}
+  .legal-toc a{
+    display:flex; align-items:baseline; gap:12px; padding:8px 2px;
+    font-weight:650; font-size:15px; color:var(--text); border-radius:8px;
+  }
+  .legal-toc a::before{
+    content:counter(toc,decimal-leading-zero); flex:none;
+    font-size:12.5px; font-weight:800; color:var(--accent-ink); letter-spacing:.02em;
+  }
+  .legal-toc a:hover{color:var(--accent-ink)}
+  .legal-body{margin-top:14px}
+  .legal-body h3{
+    font-size:20px; font-weight:720; margin-top:38px; padding-top:30px;
+    border-top:1px solid var(--card-2); scroll-margin-top:96px;
+  }
+  .legal-body h3:first-child{border-top:0; padding-top:6px}
+  .legal-body p,.legal-body li{color:var(--muted); font-size:16.5px; line-height:1.75; margin-top:12px}
+  .legal-body ul{margin:12px 0 0; padding-left:22px}
+  .legal-body li{margin-top:7px}
+  .legal-body b{color:var(--text)}
+  .legal-body a{color:var(--accent-ink); font-weight:700}
+  .legal-foot{
+    margin-top:48px; padding:24px; background:var(--panel); border-radius:var(--radius);
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap; transition:background-color .45s ease;
+  }
+  .legal-foot p{color:var(--muted); font-weight:600; font-size:15px}
+  .legal-foot .spacer{flex:1}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:6px}
+
+  /* ---------- faq / rodapé ---------- */
+  .faq{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:28px}
+  .faq .tile h3{font-size:16.5px}
+  footer{margin-top:60px; background:var(--footer-bg); color:var(--footer-text); padding:48px 0 36px; transition:background-color .45s ease}
+  .foot{display:flex; gap:40px; flex-wrap:wrap; align-items:flex-start}
+  .foot .brand img{width:40px; filter:none}
+  .foot p{color:var(--footer-muted); max-width:340px; margin-top:14px; font-size:15px}
+  .foot nav{display:flex; flex-direction:column; gap:4px; margin-left:auto}
+  .foot nav b{font-family:"Inter"; margin-bottom:8px}
+  .foot nav a{color:var(--footer-muted); font-weight:600; padding:7px 0}
+  .foot nav a:hover{color:var(--footer-text)}
+  .credits{margin-top:44px; padding-top:24px; border-top:1px solid var(--footer-line); color:#8f97a3; font-size:13.5px; font-weight:600; display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between}
+
+  /* ---------- lightbox / toast ---------- */
+  dialog{
+    border:0; padding:0; background:transparent; max-width:min(380px,92vw);
+  }
+  dialog::backdrop{background:rgba(4,5,7,.88); backdrop-filter:blur(6px)}
+  dialog .box{background:var(--panel); color:var(--text); border-radius:32px; padding:22px}
+  dialog img{border-radius:20px; width:auto; max-width:100%; max-height:72vh; margin-inline:auto; object-fit:contain}
+  dialog .cap{display:flex; align-items:center; gap:16px; padding:18px 4px 4px}
+  dialog .cap b{font-family:"Inter"; font-size:19px; display:block}
+  dialog .cap span{color:var(--muted); font-size:14.5px; font-weight:600}
+  dialog .close{margin-left:auto; background:var(--card-2); width:46px; height:46px; border-radius:50%; font-size:19px; flex:none}
+  .toast{
+    position:fixed; left:50%; bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,140%); background:var(--toast-bg); color:var(--toast-text); font-weight:700;
+    padding:15px 26px; border-radius:999px; z-index:80;
+    opacity:0; visibility:hidden; pointer-events:none;
+    transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s ease,visibility 0s linear .35s;
+    max-width:92vw; text-align:center; font-size:15px;
+  }
+  .toast.show{
+    transform:translate(-50%,0); opacity:1; visibility:visible; pointer-events:auto;
+    transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s ease,visibility 0s;
+  }
+
+  .reveal{transition:opacity .7s ease, transform .7s ease}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1; transform:none; transition:none}
+    .wave i{animation:none}
+    .logo-cycle img{transition:none}
+    .theme-toggle,.theme-toggle svg{transition:none}
+  }
+
+  @media (max-width:980px){
+    .nav nav{display:none}
+    .span-3,.span-2,.span-4{grid-column:span 6}
+    .tile-hero{grid-template-columns:1fr}
+    .tile-hero .shot{width:min(148px,100%)}
+    .share-panel{grid-template-columns:1fr; gap:20px}
+    .faq{grid-template-columns:1fr}
+    .stage{padding:20px 12px 16px; border-radius:24px}
+  }
+  @media (max-width:560px){
+    .wrap{width:calc(100% - 40px)}
+    .nav{gap:12px; height:66px}
+    .brand{font-size:21px; gap:8px}
+    .brand img{width:34px}
+    .btn-nav{padding:11px 18px; font-size:14.5px}
+    .hero{padding-top:34px}
+    .hero h1{font-size:clamp(23px,8.6vw,38px); line-height:1.1}
+    .apps{padding-top:40px}
+    .app-card{border-radius:24px; padding:24px 20px 24px}
+    .app-shot{width:min(140px,48%)}
+    .section{padding-top:40px}
+    .tile{padding:18px}
+    .share-panel{padding:20px 18px}
+    .share-figure img{width:min(150px,52%)}
+    .tile-hero{padding:20px 18px}
+    .ident-flow{gap:10px}
+    .tile-shot{grid-template-columns:1fr}
+    .tile-shot .img{padding:0 18px 18px}
+    .tile-shot .img img{width:min(140px,56%)}
+    .download{padding:32px 20px; border-radius:24px}
+    .btn{padding:12px 21px}
+    .ident-flow{max-width:280px}
+  }
 </style>
+<script>
+window.__catfyAssetCache = {};
+window.__catfyAsset = function(path){
+  if(window.__catfyAssetCache[path]) return window.__catfyAssetCache[path];
+  window.__catfyAssetCache[path] = fetch(path).then(function(r){ if(!r.ok) throw new Error(path); return r.text(); }).then(function(text){
+    var binary = atob(text.replace(/\s+/g,""));
+    var bytes = new Uint8Array(binary.length);
+    for(var i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+    var type = path.indexOf(".jpg.") >= 0 ? "image/jpeg" : "image/png";
+    return URL.createObjectURL(new Blob([bytes], {type:type}));
+  });
+  return window.__catfyAssetCache[path];
+};
+document.addEventListener("DOMContentLoaded", function(){
+  document.querySelectorAll('img[src$=".b64"], link[href$=".b64"]').forEach(function(el){
+    var path = el.getAttribute("src") || el.getAttribute("href");
+    window.__catfyAsset(path).then(function(url){
+      if(el.tagName === "IMG") el.src = url; else el.href = url;
+    }).catch(function(){});
+  });
+});
+</script>
 </head>
 <body>
-<main>
-  <img class="gato" src="data:image/png;base64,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" alt="Logotipo do Catfy">
-  <h1 id="titulo">Catfy</h1>
-  <p id="subtitulo">Música e podcasts grátis, sem anúncios.</p>
-  <a class="abrir" id="abrir" href="#">Abrir no Catfy</a>
-  <a class="baixar" id="baixar" href="#" hidden>Baixar o Catfy</a>
-  <p class="aviso" id="aviso" hidden>O download do Catfy ainda não foi publicado neste endereço. Peça o aplicativo a quem compartilhou com você.</p>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#inicio" aria-label="Catfy — início">
+      <img src="assets/img-01.png.b64" alt="" /> Catfy
+    </a>
+    <nav aria-label="Seções do site">
+      <a href="#aplicativos">O app</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#telas">Telas</a>
+      <a href="#compartilhar">Compartilhar</a>
+      <a href="#perguntas">Perguntas</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Ativar modo escuro" aria-pressed="false" title="Alternar modo claro e escuro">
+      <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>
+      <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a.6.6 0 0 0-.8-.8 10.2 10.2 0 1 0 12.6 12.6.6.6 0 0 0-.8-.8Z"/></svg>
+    </button>
+    <a class="btn btn-accent btn-nav" href="#download">Baixar o app</a>
+  </div>
+</header>
+
+<main id="inicio">
+
+  <!-- HERO -->
+  <div class="wrap hero">
+    <span class="hero-pill"><span class="dot"></span> Saiu do Beta — agora é oficial</span>
+    <h1>
+      <span class="line">Seu gosto <span class="logo-cycle" aria-hidden="true"><img src="assets/img-02.png.b64" alt="" /></span> tem sete <span class="logo-cycle" aria-hidden="true"><img src="assets/img-03.png.b64" alt="" /></span></span>
+      <span class="line">vidas. Todas tocando <span class="logo-cycle" aria-hidden="true"><img src="assets/img-04.png.b64" alt="" /></span></span>
+    </h1>
+    <figure class="hero-logo">
+      <img src="assets/img-00.png.b64" alt="Logotipo do Catfy: gato preto de orelhas altas e três olhos" />
+      <figcaption>Catfy</figcaption>
+    </figure>
+    <p class="sub">Música e podcasts grátis, sem anúncio cortando o refrão. Lyrics no tempo certo, sala pra ouvir junto e um app que muda de cor com o seu humor. Clicou, tocou.</p>
+    <div class="cta">
+      <a class="btn btn-accent" href="#download">Baixar o Catfy</a>
+      <a class="btn btn-soft" href="#telas">Ver as telas&nbsp;→</a>
+    </div>
+    <p class="note">Android · Grátis · Sem anúncios</p>
+
+    <figure class="stage reveal" id="telas">
+      <div class="carousel" id="appCarousel" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Carrossel de telas do Catfy — arraste ou use as setas do teclado">
+        <button class="car-card" type="button" data-title="Início" data-desc="Saudação com seu nome, escolhas rápidas e acesso rápido que nascem do seu gosto." aria-label="Tela inicial do Catfy — toque para ampliar">
+          <img src="assets/img-05.jpg.b64" alt="Tela inicial do Catfy, com saudação, escolhas rápidas e acesso rápido" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Início</b><span>Escolhas rápidas pra você</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Player" data-desc="Capa grande, controles completos e as Lyrics logo abaixo da música." aria-label="Player do Catfy — toque para ampliar">
+          <img src="assets/img-06.jpg.b64" alt="Player do Catfy com capa do álbum, controles e Lyrics logo abaixo" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Player</b><span>Clicou, tocou</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Perfil de artista" data-desc="Foto em tela cheia, ouvintes mensais, último lançamento e top músicas." aria-label="Perfil de artista no Catfy — toque para ampliar">
+          <img src="assets/img-07.jpg.b64" alt="Perfil de artista no Catfy, com foto grande, ouvintes mensais e botões de seguir e hypar" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Artista</b><span>Seguir, hypar e tocar</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Lyrics" data-desc="A linha atual fixa no meio da tela, no tempo exato da música." aria-label="Lyrics sincronizadas do Catfy — toque para ampliar">
+          <img src="assets/img-08.jpg.b64" alt="Lyrics do Catfy com a linha atual em destaque no meio da tela" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Lyrics</b><span>Linha a linha, em sincronia</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Álbum" data-desc="Capa, informações e a lista de faixas — toque tudo, salve ou compartilhe." aria-label="Página de álbum no Catfy — toque para ampliar">
+          <img src="assets/img-09.jpg.b64" alt="Página de álbum no Catfy com lista de faixas" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Álbum</b><span>Todas as faixas, em ordem</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Podcasts" data-desc="Programas famosos e episódios recentes, junto da sua música." aria-label="Aba de podcasts do Catfy — toque para ampliar">
+          <img src="assets/img-10.jpg.b64" alt="Aba de podcasts do Catfy, com programas em destaque" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Podcasts</b><span>Programas para acompanhar</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Seu perfil" data-desc="Banner da sua música, tags de estilo e suas estatísticas de escuta." aria-label="Perfil de usuário no Catfy — toque para ampliar">
+          <img src="assets/img-11.jpg.b64" alt="Perfil no Catfy com tags de estilo espalhadas pelo banner e estatísticas de escuta" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Seu perfil</b><span>Seu gosto, do seu jeito</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Catfy Together" data-desc="Crie uma sala e compartilhe o código: seus amigos escutam o mesmo que você, em sincronia." aria-label="Catfy Together — toque para ampliar">
+          <img src="assets/img-12.jpg.b64" alt="Catfy Together na aba Hospedar, com o botão Criar uma sala" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Catfy Together</b><span>Sala pra ouvir junto</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="QRCat" data-desc="Um cartão com código para compartilhar música, artista, perfil ou podcast." aria-label="Cartão QRCat — toque para ampliar">
+          <img src="assets/img-13.jpg.b64" alt="Cartão QRCat azul com o código de compartilhamento de uma música" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>QRCat</b><span>Escaneou, abriu no Catfy</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Biblioteca" data-desc="Curtidas, baixados, cache, arquivos locais, playlists e histórico." aria-label="Biblioteca do Catfy — toque para ampliar">
+          <img src="assets/img-14.jpg.b64" alt="Biblioteca do Catfy com músicas curtidas, baixados, cache e playlists" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Biblioteca</b><span>Sua coleção em ordem</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+        <button class="car-card" type="button" data-title="Buscar" data-desc="Músicas, artistas, álbuns, playlists e podcasts — com o identificador de música logo ali." aria-label="Tela de busca do Catfy — toque para ampliar">
+          <img src="assets/img-15.jpg.b64" alt="Tela de busca do Catfy, com resultado principal de artista e identificador de música" loading="lazy" draggable="false" />
+          <span class="car-shade" aria-hidden="true"></span>
+          <span class="car-meta"><b>Buscar</b><span>Resultado principal na hora</span></span>
+          <span class="car-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#111113"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z"/></svg></span>
+        </button>
+      </div>
+      <div class="car-controls">
+        <button class="car-arrow" id="carPrev" type="button" aria-label="Tela anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+        </button>
+        <div class="car-dots" id="carDots" role="group" aria-label="Escolher tela do carrossel"></div>
+        <button class="car-arrow" id="carNext" type="button" aria-label="Próxima tela">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+      <figcaption><b id="carTitle">Início</b> — <span id="carDesc">Escolhas rápidas pra você</span></figcaption>
+      <p class="car-hint">Arraste sem parar: depois da última tela, volta para a primeira. Toque no card central para ampliar.</p>
+      <span class="visually-hidden" id="carLive" aria-live="polite"></span>
+    </figure>
+
+    <div class="strip" aria-label="Destaques do Catfy">
+      <span><b>Lyrics</b> sincronizadas</span>
+      <span><b>Catfy Together</b></span>
+      <span><b>QRCat</b> para compartilhar</span>
+      <span><b>Identificador</b> de música</span>
+      <span><b>Podcasts</b> com transcrição</span>
+      <span><b>Temas</b> de cor</span>
+      <span><b>Conta</b> sincronizada</span>
+    </div>
+  </div>
+
+  <!-- APLICATIVOS -->
+  <section class="wrap apps" id="aplicativos">
+    <div class="apps-head">
+      <h2>Um app. Seu som. <span class="accent">Suas regras.</span></h2>
+      <p>Nada de anúncio no meio da música, nada de segundo toque. Você escolhe, o Catfy toca — inteiro, na hora.</p>
+    </div>
+
+    <div class="app-cards">
+      <article class="app-card app-card-catfy reveal">
+        <img class="app-mark" src="assets/img-00.png.b64" alt="Logotipo do Catfy" />
+        <h3>Catfy</h3>
+        <p class="app-copy">Música e podcasts grátis, sem anúncios. Lyrics sincronizadas, sala pra ouvir junto e cores que mudam o app inteiro.</p>
+        <a class="app-link" href="#download">Baixar o Catfy</a>
+        <div class="app-shot">
+          <img src="assets/img-05.jpg.b64" alt="Tela inicial real do Catfy, com saudação e escolhas rápidas" loading="lazy" />
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- RECURSOS -->
+  <section class="wrap section" id="recursos">
+    <p class="kicker">Recursos</p>
+    <h2>Tudo que toca, <span class="accent">mora aqui.</span></h2>
+    <p class="lead">Sem prévia, sem vídeo, sem enrolação: a faixa que você escolheu é a faixa que toca.</p>
+
+    <div class="bento">
+      <article class="tile tile-hero span-6 reveal">
+        <div>
+          <span class="tag">Clicou, tocou</span>
+          <h3>Toque numa música.<br />Ela toca. Simples assim.</h3>
+          <p>Busca, biblioteca, recomendações que aprendem com o seu gosto desde a primeira faixa — e uma Home que nasce do que você realmente ouve.</p>
+        </div>
+        <div class="shot"><img src="assets/img-06.jpg.b64" alt="Player do Catfy tocando Summertime Sadness, com capa grande e Lyrics abaixo" /></div>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Lyrics</span>
+        <h3>Letra sincronizada, linha a linha</h3>
+        <p>A linha atual fica fixa no meio da tela, no tempo exato da música. Em podcasts, a transcrição aparece no mesmo lugar quando a fonte oferece.</p>
+        <div class="tile-img"><img src="assets/img-08.jpg.b64" alt="Lyrics do Catfy com a linha atual em destaque no meio da tela" loading="lazy" /></div>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Identificador de música</span>
+        <h3>Ouviu em algum lugar? Descubra qual é</h3>
+        <p>O Catfy escuta o ambiente, encontra a correspondência e mostra a música na tela — pronta para reproduzir, curtir ou guardar.</p>
+        <div class="ident-flow">
+          <figure>
+            <div class="ident-shot"><img src="assets/img-16.jpg.b64" alt="Identificador de música do Catfy ouvindo o ambiente" loading="lazy" /></div>
+            <figcaption><b>1 · Ouvindo</b><br />Segure o celular perto da música.</figcaption>
+          </figure>
+          <figure>
+            <div class="ident-shot"><img src="assets/img-17.jpg.b64" alt="Resultado do identificador do Catfy: correspondência encontrada, com botão Reproduzir no Catfy" loading="lazy" /></div>
+            <figcaption><b>2 · Encontrada</b><br />Correspondência achada, pronta para tocar.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="tile tile-shot span-4 reveal">
+        <div class="txt">
+          <span class="tag">Podcasts</span>
+          <h3>Seus programas, no mesmo lugar</h3>
+          <p>Podcasts vivem junto da música: siga programas, ouça episódios e acompanhe a transcrição sincronizada quando a fonte oferece.</p>
+        </div>
+        <div class="img"><img src="assets/img-10.jpg.b64" alt="Aba de podcasts do Catfy, com programas em destaque" loading="lazy" /></div>
+      </article>
+
+      <article class="tile span-2 reveal">
+        <span class="tag">QRCat</span>
+        <h3>Compartilhe com um código</h3>
+        <p>Música, artista, perfil ou podcast viram um cartão QRCat: quem escaneia abre direto no Catfy.</p>
+        <p style="margin-top:18px"><a href="#compartilhar" style="font-weight:800;color:var(--accent-ink)">Como funciona&nbsp;→</a></p>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Artistas</span>
+        <h3>Perfil de artista que dá gosto de abrir</h3>
+        <p>Foto em tela cheia, ouvintes, último lançamento e as top músicas — siga, hype e toque tudo com um toque.</p>
+        <div class="tile-img"><img src="assets/img-07.jpg.b64" alt="Perfil de artista no Catfy, com foto grande, ouvintes mensais e botões de seguir e hypar" loading="lazy" /></div>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Catfy Together</span>
+        <h3>Ouça junto com amigos</h3>
+        <p>Crie uma sala, compartilhe o código e todo mundo escuta o mesmo que você, em sincronia, cada um no seu aparelho.</p>
+        <div class="ident-flow">
+          <figure>
+            <div class="ident-shot"><img src="assets/img-12.jpg.b64" alt="Catfy Together na aba Hospedar, com o botão Criar uma sala" loading="lazy" /></div>
+            <figcaption><b>Hospedar</b><br />Crie a sala e compartilhe o código.</figcaption>
+          </figure>
+          <figure>
+            <div class="ident-shot"><img src="assets/img-18.jpg.b64" alt="Catfy Together na aba Entrar, pedindo o código da sala de 8 caracteres" loading="lazy" /></div>
+            <figcaption><b>Entrar</b><br />Digite o código e ouça junto.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Seu perfil</span>
+        <h3>Banner e tags que contam seu gosto</h3>
+        <p>O banner nasce da capa da sua música mais escutada e as tags de estilo aparecem sozinhas — você edita, remove ou troca quando quiser.</p>
+        <div class="tile-img"><img src="assets/img-11.jpg.b64" alt="Perfil no Catfy com tags de estilo espalhadas pelo banner e estatísticas de escuta" loading="lazy" /></div>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Temas</span>
+        <h3>O app inteiro na sua cor</h3>
+        <p>Cor chapada, sem bordas, claro ou escuro — e dezenas de combinações para deixar o Catfy com a sua cara. Experimente aqui:</p>
+        <div class="swatches" role="group" aria-label="Trocar a cor de destaque desta página">
+          <button class="swatch" style="background:#ff4d4f" data-accent="#ff4d4f" data-deep="#c92f35" data-soft="#3a1d20" data-name="Vermelho Catfy" aria-pressed="true" aria-label="Tema vermelho"></button>
+          <button class="swatch" style="background:#7cc4ff" data-accent="#7cc4ff" data-deep="#2f6fb8" data-soft="#16283c" data-name="Azul céu" aria-pressed="false" aria-label="Tema azul"></button>
+          <button class="swatch" style="background:#3ddc97" data-accent="#3ddc97" data-deep="#1d8a5f" data-soft="#123528" data-name="Verde menta" aria-pressed="false" aria-label="Tema verde"></button>
+          <button class="swatch" style="background:#c39bff" data-accent="#c39bff" data-deep="#7a4fd0" data-soft="#2b1f45" data-name="Roxo violeta" aria-pressed="false" aria-label="Tema roxo"></button>
+          <button class="swatch" style="background:#ffb84d" data-accent="#ffb84d" data-deep="#c47a1d" data-soft="#3d2b12" data-name="Laranja pôr do sol" aria-pressed="false" aria-label="Tema laranja"></button>
+          <button class="swatch" style="background:#ff8fb5" data-accent="#ff8fb5" data-deep="#c94f7d" data-soft="#3d1e2b" data-name="Rosa chiclete" aria-pressed="false" aria-label="Tema rosa"></button>
+        </div>
+        <p class="theme-name">Tema atual: <b id="themeName">Vermelho Catfy</b> — no app, são dezenas de combinações.</p>
+        <div class="tile-img"><img src="assets/img-19.jpg.b64" alt="Jogo de cores do Catfy, com dezenas de pares de cores para escolher" loading="lazy" /></div>
+      </article>
+
+      <article class="tile tile-shot span-3 reveal">
+        <div class="txt">
+          <span class="tag">Biblioteca</span>
+          <h3>Sua coleção, organizada do seu jeito</h3>
+          <p>Curtidas, playlists, artistas seguidos, baixadas e cache — com busca instantânea dentro da própria biblioteca.</p>
+        </div>
+        <div class="img"><img src="assets/img-14.jpg.b64" alt="Biblioteca do Catfy com músicas curtidas, baixados, cache e playlists" loading="lazy" /></div>
+      </article>
+
+      <article class="tile span-3 reveal">
+        <span class="tag">Conta sincronizada</span>
+        <h3>Seu Catfy, em qualquer aparelho</h3>
+        <ul class="checks">
+          <li><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6"/></svg></span><span><b>Biblioteca e artistas seguidos</b> guardados na sua conta</span></li>
+          <li><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6"/></svg></span><span><b>Perfil, banner e tags</b> recuperados ao entrar de novo</span></li>
+          <li><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6"/></svg></span><span><b>Você no controle:</b> limpe histórico, cache ou apague a conta quando quiser</span></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- COMPARTILHAR -->
+  <section class="wrap section" id="compartilhar">
+    <p class="kicker">Compartilhar</p>
+    <h2>Mandou, <span class="accent">abriu.</span></h2>
+    <p class="lead">Música, artista, perfil ou podcast: quem recebe cai direto no que você mandou.</p>
+
+    <div class="received" id="received" role="status">
+      <img src="assets/img-00.png.b64" alt="" />
+      <div>
+        <b>Você recebeu um compartilhamento do Catfy</b>
+        <p id="receivedText">Abra no aplicativo para ver o conteúdo — ou baixe o Catfy para começar.</p>
+      </div>
+      <a class="btn btn-light" id="receivedOpen" href="#" hidden>Abrir no Catfy</a>
+      <a class="btn btn-light" href="download.html">Baixar o Catfy</a>
+    </div>
+
+    <div class="share-panel reveal">
+      <article class="share-card">
+        <h3>Como o link funciona</h3>
+        <ol class="steps">
+          <li><div><b>Você compartilha</b><span>Um QRCat ou um link curto, direto do app.</span></div></li>
+          <li><div><b>Quem tem o Catfy abre no app</b><span>Direto na música, no perfil, no artista ou no podcast compartilhado.</span></div></li>
+          <li><div><b>Quem ainda não tem cai aqui</b><span>Esta página recebe o link e leva a pessoa para baixar o aplicativo.</span></div></li>
+        </ol>
+
+        <div class="toggle" role="group" aria-label="Simular o recebimento de um link">
+          <button id="simHas" aria-pressed="true">Tenho o Catfy</button>
+          <button id="simHasnt" aria-pressed="false">Ainda não tenho</button>
+        </div>
+        <div class="sim-result" id="simResult" aria-live="polite">
+          <b>O link abre direto no aplicativo</b>
+          <p>A música compartilhada aparece na tela, pronta para tocar — sem passar pelo navegador.</p>
+        </div>
+      </article>
+
+      <figure class="share-figure">
+        <img src="assets/img-13.jpg.b64" alt="Cartão QRCat azul com o código de compartilhamento de uma música" loading="lazy" />
+        <figcaption><b>Cartão QRCat</b> — quem escaneia abre direto no Catfy, na música compartilhada.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section class="wrap" id="download" style="scroll-margin-top:96px">
+    <div class="download reveal">
+      <img class="logo" src="assets/img-00.png.b64" alt="Logotipo do Catfy" />
+      <h2>Sua próxima obsessão<br />já tá tocando.</h2>
+      <p>Baixe o Catfy: música e podcasts grátis, sem anúncios, na sua cor e do seu jeito.</p>
+      <div class="cta">
+        <button class="btn btn-dark" id="downloadBtn" type="button">Baixar para Android</button>
+        <a class="btn btn-ghost" href="#recursos">Conhecer os recursos</a>
+      </div>
+      <p class="fine">Versão 0.5.0 para Android · download oficial e gratuito.</p>
+    </div>
+  </section>
+
+  <!-- PERGUNTAS -->
+  <section class="wrap section" id="perguntas">
+    <p class="kicker">Perguntas</p>
+    <h2>Antes de baixar</h2>
+    <div class="faq">
+      <article class="tile reveal">
+        <h3>O Catfy é grátis?</h3>
+        <p>Sim. Música e podcasts grátis, sem anúncios interrompendo o que você está ouvindo.</p>
+      </article>
+      <article class="tile reveal">
+        <h3>Preciso de conta?</h3>
+        <p>Sim — é a conta que guarda sua biblioteca, artistas seguidos, perfil e preferências, para você recuperar tudo em outro aparelho.</p>
+      </article>
+      <article class="tile reveal">
+        <h3>Recebi um link, e agora?</h3>
+        <p>Se o Catfy estiver instalado, o link abre direto no conteúdo compartilhado. Se não estiver, você cai nesta página e baixa o app por aqui.</p>
+      </article>
+    </div>
+  </section>
+
+
 </main>
+
+  <!-- POLÍTICA DE PRIVACIDADE (vista própria) -->
+  <section class="legal-view" id="view-privacidade" hidden aria-labelledby="privacidade-titulo">
+    <div class="wrap legal-wrap">
+      <button class="legal-back" type="button" data-legal-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg> Voltar</button>
+      <div class="legal-head">
+        <p class="kicker">Legal · Privacidade</p>
+        <h2 id="privacidade-titulo" tabindex="-1">Política de Privacidade</h2>
+        <p class="updated">Última atualização: 26 de dezembro de 2026</p>
+        <p class="intro">Esta política explica, em linguagem simples, quais dados o Catfy usa, para quê, e o que você pode fazer com eles. O Catfy é um aplicativo brasileiro de música e podcasts, feito de forma independente.</p>
+      </div>
+      <nav class="legal-toc" aria-label="Índice — Política de Privacidade">
+        <b>Nesta página</b>
+        <ol>
+          <li><a href="#privacidade-dados-da-sua-conta">Dados da sua conta</a></li>
+          <li><a href="#privacidade-dados-sincronizados">Dados sincronizados</a></li>
+          <li><a href="#privacidade-microfone-e-identificador-de-musica">Microfone e Identificador de música</a></li>
+          <li><a href="#privacidade-compartilhamento-e-qrcat">Compartilhamento e QRCat</a></li>
+          <li><a href="#privacidade-catfy-together">Catfy Together</a></li>
+          <li><a href="#privacidade-este-site">Este site</a></li>
+          <li><a href="#privacidade-seus-direitos-e-exclusao">Seus direitos e exclusão</a></li>
+          <li><a href="#privacidade-mudancas-nesta-politica">Mudanças nesta política</a></li>
+        </ol>
+      </nav>
+      <div class="legal-body">
+    <h3 id="privacidade-dados-da-sua-conta">Dados da sua conta</h3>
+    <p>Para usar o Catfy você cria uma conta. Guardamos o <b>e-mail</b>, o <b>nome de usuário</b> e a <b>senha</b> (armazenada de forma protegida, nunca em texto puro). Se você entrar com uma conta Google de mesmo e-mail, é a mesma conta Catfy — não criamos uma segunda.</p>
+
+    <h3 id="privacidade-dados-sincronizados">Dados sincronizados</h3>
+    <p>Para o seu Catfy ser o mesmo em qualquer aparelho, sincronizamos com o servidor do aplicativo:</p>
+    <ul>
+      <li>perfil: nome, foto, banner e tags de estilo;</li>
+      <li>biblioteca: músicas curtidas, playlists, artistas seguidos e salvos;</li>
+      <li>histórico e estatísticas de escuta, usados nas recomendações e no seu perfil;</li>
+      <li>preferências, como temas de cor e ajustes do aplicativo;</li>
+      <li>interações sociais do app, como hypes em artistas.</li>
+    </ul>
+    <p>Esses dados são usados para fazer o aplicativo funcionar e para recomendar música a partir do seu próprio gosto. <b>Não vendemos seus dados</b> e o Catfy não exibe anúncios.</p>
+
+    <h3 id="privacidade-microfone-e-identificador-de-musica">Microfone e Identificador de música</h3>
+    <p>O microfone só é usado quando você abre o <b>Identificador de música</b> e autoriza o acesso. Nesse momento, um trecho curto do som ambiente é enviado a um serviço de reconhecimento para descobrir qual música está tocando. O Catfy <b>não grava conversas</b> e não guarda essa gravação na sua conta. Sem a sua permissão, o microfone não é acessado.</p>
+
+    <h3 id="privacidade-compartilhamento-e-qrcat">Compartilhamento e QRCat</h3>
+    <p>Quando você compartilha uma música, artista, perfil ou podcast, o link e o cartão QRCat carregam apenas um <b>código que identifica o conteúdo</b> — não carregam sua senha nem dados privados da conta. Quem recebe o link vê o conteúdo compartilhado; se for o seu perfil, vê o que o perfil mostra publicamente (nome, banner, tags e estatísticas exibidas nele).</p>
+
+    <h3 id="privacidade-catfy-together">Catfy Together</h3>
+    <p>Ao criar ou entrar numa sala do Catfy Together, os participantes da sala veem o seu <b>nome de usuário</b> e <b>o que está tocando</b> na sessão, para todo mundo ouvir em sincronia. Quem hospeda controla a reprodução e pode aprovar ou bloquear participantes. Fora da sala, nada disso é exposto.</p>
+
+    <h3 id="privacidade-este-site">Este site</h3>
+    <p>Esta página não usa cookies de rastreamento e não coleta dados de quem visita. Se você chegar por um link de compartilhamento, o código do link é apenas exibido na página para você abrir o conteúdo no aplicativo.</p>
+
+    <h3 id="privacidade-seus-direitos-e-exclusao">Seus direitos e exclusão</h3>
+    <p>Você pode <b>ver e corrigir</b> seus dados no próprio aplicativo (perfil, biblioteca e ajustes). Também pode <b>limpar os dados do app</b> — o que apaga seu conteúdo mantendo o login — ou <b>apagar a conta</b>, o que remove a conta e os dados sincronizados de forma definitiva. A exclusão é feita por você, dentro do aplicativo, sem precisar pedir a ninguém.</p>
+
+    <h3 id="privacidade-mudancas-nesta-politica">Mudanças nesta política</h3>
+    <p>Se esta política mudar, a nova versão aparece nesta página, com a data de atualização. Mudanças importantes também são avisadas dentro do aplicativo. Veja também os <a href="#termos">Termos de Uso</a>.</p>
+      </div>
+      <div class="legal-foot">
+        <button class="legal-back" type="button" data-legal-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg> Voltar</button>
+        <span class="spacer"></span>
+        <p>Veja também: <a href="#termos" style="color:var(--accent-ink); font-weight:700">Termos de Uso</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TERMOS DE USO (vista própria) -->
+  <section class="legal-view" id="view-termos" hidden aria-labelledby="termos-titulo">
+    <div class="wrap legal-wrap">
+      <button class="legal-back" type="button" data-legal-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg> Voltar</button>
+      <div class="legal-head">
+        <p class="kicker">Legal · Termos</p>
+        <h2 id="termos-titulo" tabindex="-1">Termos de Uso</h2>
+        <p class="updated">Última atualização: 26 de dezembro de 2026</p>
+        <p class="intro">Ao criar uma conta e usar o Catfy, você concorda com estes termos. Eles são curtos de propósito: o essencial para o aplicativo funcionar bem para todo mundo.</p>
+      </div>
+      <nav class="legal-toc" aria-label="Índice — Termos de Uso">
+        <b>Nesta página</b>
+        <ol>
+          <li><a href="#termos-o-servico">O serviço</a></li>
+          <li><a href="#termos-sua-conta">Sua conta</a></li>
+          <li><a href="#termos-conteudo">Conteúdo</a></li>
+          <li><a href="#termos-uso-aceitavel">Uso aceitável</a></li>
+          <li><a href="#termos-disponibilidade">Disponibilidade</a></li>
+          <li><a href="#termos-exclusao-e-encerramento">Exclusão e encerramento</a></li>
+          <li><a href="#termos-mudancas-nestes-termos">Mudanças nestes termos</a></li>
+        </ol>
+      </nav>
+      <div class="legal-body">
+    <h3 id="termos-o-servico">O serviço</h3>
+    <p>O Catfy é um aplicativo para ouvir música e podcasts, com Lyrics sincronizadas, recomendações, Catfy Together, QRCat e Identificador de música. Hoje ele é <b>grátis e sem anúncios</b>. Se isso mudar um dia, avisaremos antes dentro do aplicativo.</p>
+
+    <h3 id="termos-sua-conta">Sua conta</h3>
+    <ul>
+      <li>Uma conta por pessoa, com um e-mail válido.</li>
+      <li>Você é responsável pela sua senha e pelo que acontece na sua conta.</li>
+      <li>Não use nome de usuário que se passe por outra pessoa ou marca.</li>
+    </ul>
+
+    <h3 id="termos-conteudo">Conteúdo</h3>
+    <p>As músicas, podcasts, capas e letras acessíveis pelo Catfy pertencem aos seus respectivos titulares e são disponibilizados por fontes de conteúdo de terceiros. Por isso, um conteúdo pode deixar de estar disponível sem aviso, e o Catfy não promete que uma faixa específica estará sempre no ar. O conteúdo que você cria no app (playlists, perfil, tags) continua sendo seu; você apenas nos autoriza a armazená-lo e exibi-lo para o aplicativo funcionar.</p>
+
+    <h3 id="termos-uso-aceitavel">Uso aceitável</h3>
+    <ul>
+      <li>Uso pessoal: não revenda o acesso nem use o Catfy para fins comerciais sem autorização.</li>
+      <li>Não tente burlar limites, segurança ou o funcionamento do aplicativo e do servidor.</li>
+      <li>Não use salas, perfil ou compartilhamento para assediar, enganar ou prejudicar outras pessoas.</li>
+      <li>Respeite os direitos autorais: não redistribua o conteúdo acessado pelo aplicativo.</li>
+    </ul>
+    <p>Contas que descumprirem estes termos podem ser restringidas ou encerradas.</p>
+
+    <h3 id="termos-disponibilidade">Disponibilidade</h3>
+    <p>O Catfy está em evolução constante: recursos podem mudar, entrar ou sair, e o serviço pode ficar temporariamente indisponível para manutenção ou por falhas de terceiros. Não garantimos funcionamento ininterrupto, mas trabalhamos para que ele esteja no ar sempre que você der play.</p>
+
+    <h3 id="termos-exclusao-e-encerramento">Exclusão e encerramento</h3>
+    <p>Você pode apagar sua conta a qualquer momento, dentro do aplicativo, como descrito na <a href="#privacidade">Política de Privacidade</a>. Se um dia o Catfy for encerrado, avisaremos com antecedência dentro do aplicativo.</p>
+
+    <h3 id="termos-mudancas-nestes-termos">Mudanças nestes termos</h3>
+    <p>Estes termos podem ser atualizados; a versão vigente é a desta página, com a data indicada acima. Continuar usando o Catfy depois de uma atualização significa concordar com a nova versão.</p>
+      </div>
+      <div class="legal-foot">
+        <button class="legal-back" type="button" data-legal-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg> Voltar</button>
+        <span class="spacer"></span>
+        <p>Veja também: <a href="#privacidade" style="color:var(--accent-ink); font-weight:700">Política de Privacidade</a></p>
+      </div>
+    </div>
+  </section>
+
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#inicio"><img src="assets/img-01.png.b64" alt="" /> Catfy</a>
+        <p>Sete vidas, uma trilha pra cada uma. Clicou, tocou.</p>
+      </div>
+      <nav aria-label="Links do rodapé">
+        <b>Site</b>
+        <a href="#aplicativos">O app</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#telas">Telas do app</a>
+        <a href="#compartilhar">Compartilhar</a>
+        <a href="#download">Baixar</a>
+      </nav>
+      <nav aria-label="Recursos do aplicativo">
+        <b>No app</b>
+        <a href="#recursos">Lyrics sincronizadas</a>
+        <a href="#recursos">Catfy Together</a>
+        <a href="#compartilhar">QRCat</a>
+        <a href="#recursos">Identificador de música</a>
+      </nav>
+      <nav aria-label="Documentos legais">
+        <b>Legal</b>
+        <a href="#privacidade">Política de Privacidade</a>
+        <a href="#termos">Termos de Uso</a>
+      </nav>
+    </div>
+    <div class="credits">
+      <span>© 2026 Catfy · Feito no Brasil</span>
+      <span>Bibliotecas de código aberto creditadas dentro do aplicativo.</span>
+    </div>
+  </div>
+</footer>
+
+<dialog id="lightbox" aria-label="Tela ampliada">
+  <div class="box">
+    <img id="lightboxImg" src="assets/img-05.jpg.b64" alt="Tela do Catfy ampliada" />
+    <div class="cap">
+      <div><b id="lightboxTitle"></b><span id="lightboxDesc"></span></div>
+      <button class="close" id="lightboxClose" aria-label="Fechar">✕</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
-"use strict";
+(function(){
+  "use strict";
+  var root = document.documentElement;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// Mesmos tipos do aplicativo (CatfyCodeType): slug -> rótulo.
-var TYPE_LABELS = {
-  musica: "Música",
-  album: "Álbum",
-  playlist: "Playlist",
-  podcast: "Podcast",
-  artista: "Artista",
-  perfil: "Perfil",
-  juntos: "Ouvir juntos"
-};
-var CODE_RE = /^[2-9A-HJ-KM-NP-Z]{8}$/;
-// Chave publishable pública por desenho (a mesma do aplicativo);
-// quem protege é a RLS — app_config tem leitura pública.
-var SUPABASE_URL = "https://imsrymfabtcxdxsrewti.supabase.co";
-var SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_64MoJtCOXtmbyUAlVBm-qw_sdPYhfzL";
+  /* Ícones animados do título: uma imagem por ciclo, trocando o arquivo */
+  var LOGOS = [
+    "assets/img-02.png.b64",
+    "assets/img-20.png.b64",
+    "assets/img-03.png.b64",
+    "assets/img-04.png.b64"
+  ];
+  LOGOS.forEach(function(src){ window.__catfyAsset(src); });
+  var logoCycles = Array.prototype.slice.call(document.querySelectorAll(".logo-cycle"));
+  function advanceLogo(cycle) {
+    var img = cycle.querySelector("img");
+    var current = Number(img.dataset.logoIndex || 0);
+    var nextIndex = (current + 1) % LOGOS.length;
+    var next = LOGOS[nextIndex];
+    cycle.classList.add("flip");
+    window.setTimeout(function(){
+      window.__catfyAsset(next).then(function(url){ img.src = url; img.dataset.logoIndex = String(nextIndex); });
+      cycle.classList.remove("flip");
+      cycle.classList.add("enter");
+      window.requestAnimationFrame(function(){
+        window.requestAnimationFrame(function(){ cycle.classList.remove("enter"); });
+      });
+    }, 260);
+  }
+  if (!reducedMotion.matches && logoCycles.length) {
+    window.setInterval(function(){
+      logoCycles.forEach(function(cycle, index){
+        window.setTimeout(function(){ advanceLogo(cycle); }, index * 170);
+      });
+    }, 2300);
+  }
 
-// Destino do link -> { appLink, title, subtitle } ou null.
-// params: URLSearchParams; pathname: caminho da página.
-function catfyTarget(params, pathname) {
-  var code = (params.get("c") || "").trim().toUpperCase();
-  var offline = params.get("code") || "";
-  var name = (params.get("t") || "").slice(0, 60).trim();
-  var parts = String(pathname || "").split("/").filter(Boolean);
-  var at = parts.lastIndexOf("catfy");
-  var rest = at >= 0 ? parts.slice(at + 1) : [];
-  if (!code && rest[0] === "c" && rest[1]) {
-    code = decodeURIComponent(rest[1]).trim().toUpperCase();
+  /* Modo claro / escuro com revelação circular a partir do botão */
+  var themeToggle = document.getElementById("themeToggle");
+  var themeColor = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(theme) {
+    root.dataset.theme = theme;
+    var dark = theme === "dark";
+    themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+    themeToggle.setAttribute("aria-label", dark ? "Ativar modo claro" : "Ativar modo escuro");
+    if (themeColor) themeColor.setAttribute("content", dark ? "#0a0c0f" : "#ffffff");
   }
-  if (!offline && rest[0] === "code" && rest[1] && rest[2]) {
-    offline = rest[1] + "/" + decodeURIComponent(rest[2]);
-  }
-  if (CODE_RE.test(code)) {
-    return {
-      appLink: "catfy://c/" + code,
-      title: "Alguém compartilhou com você no Catfy",
-      subtitle: "Música e podcasts grátis, sem anúncios."
-    };
-  }
-  var slash = offline.indexOf("/");
-  if (slash > 0) {
-    var type = offline.slice(0, slash).trim().toLowerCase();
-    var id = offline.slice(slash + 1).trim().slice(0, 160);
-    var label = TYPE_LABELS[type];
-    if (label && id) {
-      var query = name ? "?t=" + encodeURIComponent(name) : "";
+  themeToggle.addEventListener("click", function(){
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    if (reducedMotion.matches || !document.startViewTransition) {
+      applyTheme(next);
+      return;
+    }
+    var rect = themeToggle.getBoundingClientRect();
+    var x = rect.left + rect.width / 2;
+    var y = rect.top + rect.height / 2;
+    var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    var transition = document.startViewTransition(function(){ applyTheme(next); });
+    transition.ready.then(function(){
+      root.animate(
+        { clipPath: [
+          "circle(0px at " + x + "px " + y + "px)",
+          "circle(" + radius + "px at " + x + "px " + y + "px)"
+        ]},
+        { duration: 820, easing: "cubic-bezier(.65,0,.2,1)", pseudoElement: "::view-transition-new(root)" }
+      );
+    }).catch(function(){ /* a troca já foi aplicada */ });
+  });
+
+  /* Temas de cor */
+  var themeName = document.getElementById("themeName");
+  document.querySelectorAll(".swatch").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      root.style.setProperty("--accent", btn.dataset.accent);
+      root.style.setProperty("--accent-deep", btn.dataset.deep);
+      document.querySelectorAll(".swatch").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+      themeName.textContent = btn.dataset.name;
+    });
+  });
+
+  /* Ampliar tela (lightbox usado pelo carrossel) */
+  var dialog = document.getElementById("lightbox");
+  var dImg = document.getElementById("lightboxImg");
+  document.getElementById("lightboxClose").addEventListener("click", function(){ dialog.close(); });
+  dialog.addEventListener("click", function(e){ if (e.target === dialog) dialog.close(); });
+
+  /* Carrossel das telas — mesmo efeito do carrossel da Home do app:
+     card grande no centro, próximos cards como faixas laterais,
+     arrastar com encaixe suave e toque nas laterais para navegar */
+  var carousel = document.getElementById("appCarousel");
+  if (carousel) {
+    var carCards = Array.prototype.slice.call(carousel.querySelectorAll(".car-card"));
+    var carDotsWrap = document.getElementById("carDots");
+    var carPrev = document.getElementById("carPrev");
+    var carNext = document.getElementById("carNext");
+    var carTitle = document.getElementById("carTitle");
+    var carDesc = document.getElementById("carDesc");
+    var carLive = document.getElementById("carLive");
+    var carCount = carCards.length;
+    var carCurrent = 0;      /* posição fracionária, sem limites: rolagem infinita */
+    var carActive = 0;       /* card encaixado no centro (0..carCount-1) */
+    var carTarget = 0;       /* destino virtual da animação atual */
+    var carAnim = null;
+
+    var carDots = carCards.map(function(card, i){
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "car-dot";
+      dot.setAttribute("aria-label", "Ir para a tela " + card.dataset.title);
+      dot.setAttribute("aria-current", i === 0 ? "true" : "false");
+      dot.innerHTML = "<i></i>";
+      dot.addEventListener("click", function(){ carGoToIndex(i); });
+      carDotsWrap.appendChild(dot);
+      return dot;
+    });
+
+    /* índice real (0..carCount-1) de qualquer posição virtual */
+    function carWrapIndex(v) {
+      return ((Math.round(v) % carCount) + carCount) % carCount;
+    }
+
+    /* distância circular mais curta entre duas posições, em cards */
+    function carWrapDelta(d) {
+      d = d % carCount;
+      if (d > carCount / 2) d -= carCount;
+      if (d < -carCount / 2) d += carCount;
+      return d;
+    }
+
+    /* geometria: card central + faixas laterais largas, cabendo no painel */
+    function carGeometry() {
+      var W = carousel.clientWidth || Math.min(500, window.innerWidth - 64);
+      var cw = Math.min(192, Math.max(132, W * 0.545));
+      var avail = Math.max(0, (W - cw) / 2);
+      var g1 = 7, g2 = 6;
+      var stripTotal = Math.max(28, avail - g1 - g2 - 2);
+      var s1 = Math.min(56, stripTotal * 0.62);
+      var s2 = Math.min(38, Math.max(14, stripTotal - s1));
+      return { cw: cw, s1: s1, s2: s2, g1: g1, g2: g2 };
+    }
+
+    function carCardWidth() {
+      return carGeometry().cw;
+    }
+
+    /* posições: 0 = centro, ±1 e ±2 = faixas laterais largas */
+    function carSlot(p, geo) {
+      var a = Math.abs(p);
+      var sign = p < 0 ? -1 : 1;
+      var x1 = geo.cw / 2 + geo.g1 + geo.s1 / 2;
+      var x2 = geo.cw / 2 + geo.g1 + geo.s1 + geo.g2 + geo.s2 / 2;
+      var xs = [0, x1, x2, x2 + geo.s2 + geo.g2];
+      var ws = [geo.cw, geo.s1, geo.s2, geo.s2];
+      var os = [1, 1, 1, 0];
+      if (a >= 3) return { x: sign * xs[3], w: ws[3], o: 0 };
+      var i = Math.floor(a);
+      var t = a - i;
+      /* suaviza a passagem entre posições, como no aplicativo */
+      t = t * t * (3 - 2 * t);
       return {
-        appLink: "catfy://code/" + type + "/" +
-          encodeURIComponent(id) + query,
-        title: name || label,
-        subtitle: label + " · compartilhado pelo Catfy"
+        x: sign * (xs[i] + (xs[i + 1] - xs[i]) * t),
+        w: ws[i] + (ws[i + 1] - ws[i]) * t,
+        o: os[i] + (os[i + 1] - os[i]) * t
       };
     }
-  }
-  return null;
-}
 
-// intent:// do Chrome/Android: abre o pacote do Catfy direto e,
-// sem o aplicativo, cai na reserva em vez de mostrar erro.
-function catfyIntentLink(appLink, fallback) {
-  var rest = appLink.replace(/^catfy:\/\//, "");
-  var fb = fallback
-    ? "S.browser_fallback_url=" + encodeURIComponent(fallback) + ";"
-    : "";
-  return "intent://" + rest + "#Intent;scheme=catfy;" +
-    "package=br.rabbitfi.app;" + fb + "end";
-}
-
-function catfyDownloadUrl(fetchFn) {
-  var url = SUPABASE_URL +
-    "/rest/v1/app_config?select=download_url&id=eq.1&limit=1";
-  return fetchFn(url, {
-    headers: {
-      apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY
+    function carRender() {
+      var geo = carGeometry();
+      var h = geo.cw * 2.106;
+      carousel.style.height = (h + 16) + "px";
+      carCards.forEach(function(card, i){
+        /* posição circular: depois do último vem o primeiro, e vice-versa */
+        var p = carWrapDelta(i - carCurrent);
+        var slot = carSlot(p, geo);
+        card.style.width = slot.w + "px";
+        card.style.height = h + "px";
+        card.style.transform = "translateX(calc(-50% + " + slot.x.toFixed(2) + "px))";
+        card.style.borderRadius = Math.min(26, 9 + slot.w * 0.2) + "px";
+        card.style.opacity = slot.o;
+        card.style.zIndex = String(100 - Math.round(Math.abs(p) * 10));
+        card.style.pointerEvents = slot.o < 0.05 ? "none" : "auto";
+        var metaOpacity = Math.max(0, 1 - Math.abs(p) * 2.4);
+        card.querySelector(".car-meta").style.opacity = metaOpacity;
+        card.querySelector(".car-play").style.opacity = metaOpacity;
+        card.querySelector(".car-shade").style.opacity = metaOpacity;
+        card.setAttribute("aria-hidden", Math.abs(p) > 2.5 ? "true" : "false");
+        card.tabIndex = Math.abs(p) > 2.5 ? -1 : 0;
+      });
+      var nearest = carWrapIndex(carCurrent);
+      if (nearest !== carActive) carSetActive(nearest);
     }
-  }).then(function (res) {
-    return res.ok ? res.json() : [];
-  }).then(function (rows) {
-    var value = Array.isArray(rows) && rows[0]
-      ? rows[0].download_url
-      : "";
-    return typeof value === "string" &&
-      value.indexOf("https://") === 0 ? value : "";
-  }).catch(function () { return ""; });
-}
 
-function catfyInit() {
-  var params = new URLSearchParams(window.location.search);
-  var target = catfyTarget(params, window.location.pathname) || {
-    appLink: "catfy://c/",
-    title: "Catfy",
-    subtitle: "Música e podcasts grátis, sem anúncios."
-  };
-  var isAndroid = /Android/i.test(navigator.userAgent);
-  // ?baixar=1 = já tentamos abrir e o aplicativo não estava lá:
-  // não tenta de novo (sem loop), só mostra baixar/abrir.
-  var tried = params.get("baixar") === "1";
+    function carSetActive(i) {
+      carActive = i;
+      carDots.forEach(function(dot, j){
+        dot.setAttribute("aria-current", j === i ? "true" : "false");
+      });
+      var card = carCards[i];
+      carTitle.textContent = card.dataset.title;
+      carDesc.textContent = card.querySelector(".car-meta span").textContent;
+      carLive.textContent = "Tela " + (i + 1) + " de " + carCount + ": " + card.dataset.title;
+    }
 
-  document.getElementById("titulo").textContent = target.title;
-  document.getElementById("subtitulo").textContent = target.subtitle;
-  document.title = target.title + " · Catfy";
-
-  var openButton = document.getElementById("abrir");
-  var downloadButton = document.getElementById("baixar");
-  var notice = document.getElementById("aviso");
-  openButton.href = isAndroid
-    ? catfyIntentLink(target.appLink, window.location.href)
-    : target.appLink;
-
-  // Espera curta pelo download (para a reserva do intent já ser o
-  // download), sem travar a abertura se a rede demorar.
-  var download = catfyDownloadUrl(window.fetch.bind(window));
-  var timeout = new Promise(function (resolve) {
-    setTimeout(function () { resolve(""); }, 900);
-  });
-  Promise.race([download, timeout]).then(function (url) {
-    if (url) {
-      downloadButton.href = url;
-      downloadButton.hidden = false;
-      if (isAndroid) {
-        openButton.href = catfyIntentLink(target.appLink, url);
+    /* vai para uma posição virtual qualquer (pode passar das pontas) */
+    function carGoTo(target) {
+      carTarget = target;
+      if (carAnim) cancelAnimationFrame(carAnim);
+      if (reducedMotion.matches || Math.abs(carCurrent - target) < 0.001) {
+        carCurrent = carWrapIndex(target);
+        carTarget = carCurrent;
+        carRender();
+        carSetActive(carCurrent);
+        return;
       }
-    } else if (tried) {
-      notice.hidden = false;
+      var from = carCurrent;
+      var start = performance.now();
+      var duration = Math.min(720, 400 + Math.abs(target - from) * 90);
+      function frame(now) {
+        var t = Math.min(1, (now - start) / duration);
+        var eased = 1 - Math.pow(1 - t, 3);
+        carCurrent = from + (target - from) * eased;
+        carRender();
+        if (t < 1) {
+          carAnim = requestAnimationFrame(frame);
+        } else {
+          carAnim = null;
+          /* normaliza para 0..carCount-1: visualmente é a mesma posição */
+          carCurrent = carWrapIndex(target);
+          carTarget = carCurrent;
+          carRender();
+          carSetActive(carCurrent);
+        }
+      }
+      carAnim = requestAnimationFrame(frame);
     }
-    if (isAndroid && !tried) {
-      // Com o aplicativo instalado, abre direto uma vez; se a
-      // pessoa ficar nesta página, os botões continuam aqui.
-      var fallback = url || (window.location.href +
-        (window.location.search ? "&" : "?") + "baixar=1");
-      setTimeout(function () {
-        window.location.href =
-          catfyIntentLink(target.appLink, fallback);
-      }, 350);
-    }
-  });
-  // Download que chega depois do teto ainda mostra o botão.
-  download.then(function (url) {
-    if (url && downloadButton.hidden) {
-      downloadButton.href = url;
-      downloadButton.hidden = false;
-      notice.hidden = true;
-    }
-  });
-}
 
-if (typeof document !== "undefined") {
-  catfyInit();
-}
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    catfyTarget: catfyTarget,
-    catfyIntentLink: catfyIntentLink,
-    catfyDownloadUrl: catfyDownloadUrl
+    /* vai para um card pelo caminho circular mais curto */
+    function carGoToIndex(i) {
+      var base = Math.round(carTarget);
+      carGoTo(base + carWrapDelta(i - base));
+    }
+
+    function carStep(dir) {
+      carGoTo(Math.round(carTarget) + dir);
+    }
+
+    /* arrastar (toque e mouse) com encaixe suave ao soltar */
+    var drag = null;
+    carousel.addEventListener("pointerdown", function(e){
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (carAnim) { cancelAnimationFrame(carAnim); carAnim = null; }
+      carTarget = carCurrent;
+      drag = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startCurrent: carCurrent,
+        lastX: e.clientX,
+        lastT: performance.now(),
+        velocity: 0,
+        moved: false
+      };
+    });
+    window.addEventListener("pointermove", function(e){
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.startX;
+      var dy = e.clientY - drag.startY;
+      if (!drag.moved && Math.abs(dx) < 7) return;
+      if (!drag.moved && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.moved = true;
+      carousel.classList.add("dragging");
+      var now = performance.now();
+      var dt = Math.max(1, now - drag.lastT);
+      drag.velocity = (e.clientX - drag.lastX) / dt; /* px por ms */
+      drag.lastX = e.clientX;
+      drag.lastT = now;
+      var step = carCardWidth() * 0.66;
+      /* sem resistência nas pontas: a rolagem é infinita */
+      carCurrent = drag.startCurrent - dx / step;
+      carTarget = carCurrent;
+      carRender();
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    function carEndDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var wasDrag = drag.moved;
+      var velocity = drag.velocity;
+      drag = null;
+      carousel.classList.remove("dragging");
+      if (!wasDrag) return;
+      var step = carCardWidth() * 0.66;
+      var projected = carCurrent - (velocity * 170) / step;
+      carGoTo(Math.round(projected));
+      /* impede o clique que vem depois do arrasto */
+      carousel.dataset.suppressClick = "1";
+      window.setTimeout(function(){ delete carousel.dataset.suppressClick; }, 80);
+    }
+    window.addEventListener("pointerup", carEndDrag);
+    window.addEventListener("pointercancel", carEndDrag);
+
+    /* toque: faixa lateral navega; card central amplia a tela */
+    carCards.forEach(function(card, i){
+      card.addEventListener("click", function(){
+        if (carousel.dataset.suppressClick) return;
+        if (i !== carActive || Math.abs(carWrapDelta(i - carCurrent)) > 0.02) {
+          carGoToIndex(i);
+          return;
+        }
+        var img = card.querySelector("img");
+        dImg.src = img.src;
+        dImg.alt = img.alt;
+        document.getElementById("lightboxTitle").textContent = card.dataset.title;
+        document.getElementById("lightboxDesc").textContent = card.dataset.desc;
+        if (dialog.showModal) dialog.showModal();
+      });
+      card.addEventListener("focus", function(){
+        if (i !== carActive) carGoToIndex(i);
+      });
+    });
+
+    carPrev.addEventListener("click", function(){ carStep(-1); });
+    carNext.addEventListener("click", function(){ carStep(1); });
+
+    carousel.addEventListener("keydown", function(e){
+      if (e.key === "ArrowLeft") { e.preventDefault(); carStep(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); carStep(1); }
+    });
+
+    /* deslize horizontal no trackpad */
+    var wheelAcc = 0;
+    var wheelTimer = null;
+    carousel.addEventListener("wheel", function(e){
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      wheelAcc += e.deltaX;
+      if (Math.abs(wheelAcc) > 55) {
+        carStep(wheelAcc > 0 ? 1 : -1);
+        wheelAcc = 0;
+      }
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(function(){ wheelAcc = 0; }, 220);
+    }, { passive: false });
+
+    window.addEventListener("resize", carRender);
+    carRender();
+    carSetActive(0);
+  }
+
+  /* Simulador do link compartilhado */
+  var simHas = document.getElementById("simHas");
+  var simHasnt = document.getElementById("simHasnt");
+  var simResult = document.getElementById("simResult");
+  function sim(has){
+    simHas.setAttribute("aria-pressed", has ? "true" : "false");
+    simHasnt.setAttribute("aria-pressed", has ? "false" : "true");
+    simResult.innerHTML = has
+      ? "<b>O link abre direto no aplicativo</b><p>A música compartilhada aparece na tela, pronta para tocar — sem passar pelo navegador.</p>"
+      : "<b>O link cai nesta página</b><p>A pessoa vê o que foi compartilhado e baixa o Catfy para abrir o conteúdo no app.</p>";
+  }
+  simHas.addEventListener("click", function(){ sim(true); });
+  simHasnt.addEventListener("click", function(){ sim(false); });
+
+  /* Link de compartilhamento recebido (?c=CODIGO) e download oficial */
+  (function(){
+    var params = new URLSearchParams(window.location.search);
+    var code = (params.get("c") || "").trim().toUpperCase();
+    var offline = params.get("code") || "";
+    var name = (params.get("t") || "").slice(0,60).trim();
+    var types = {musica:"Música",album:"Álbum",playlist:"Playlist",podcast:"Podcast",artista:"Artista",perfil:"Perfil",juntos:"Ouvir juntos"};
+    var appLink = "";
+    if (/^[2-9A-HJ-KM-NP-Z]{8}$/.test(code)) appLink = "catfy://c/" + code;
+    else if (!code && offline.indexOf("/") > 0) {
+      var type = offline.slice(0, offline.indexOf("/")).trim().toLowerCase();
+      var id = offline.slice(offline.indexOf("/") + 1).trim().slice(0,160);
+      if (types[type] && id) appLink = "catfy://code/" + type + "/" + encodeURIComponent(id) + (name ? "?t=" + encodeURIComponent(name) : "");
+    }
+    if (code || offline) {
+      var box = document.getElementById("received");
+      var text = document.getElementById("receivedText");
+      var open = document.getElementById("receivedOpen");
+      box.classList.add("show");
+      var shareSection = document.getElementById("compartilhar");
+      if (shareSection) shareSection.scrollIntoView();
+      if (appLink) {
+        text.textContent = "Abra no aplicativo para ver o conteúdo — ou baixe o Catfy para começar.";
+        var fallback = window.location.href + (window.location.search ? "&" : "?") + "baixar=1";
+        var isAndroid = /Android/i.test(navigator.userAgent);
+        open.href = isAndroid
+          ? "intent://" + appLink.replace(/^catfy:\/\//,"") + "#Intent;scheme=catfy;package=br.rabbitfi.app;S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end"
+          : appLink;
+        open.hidden = false;
+        if (isAndroid && params.get("baixar") !== "1") {
+          setTimeout(function(){ window.location.href = open.href; }, 350);
+        }
+      } else {
+        text.textContent = "Este link de compartilhamento parece inválido ou expirado. Você ainda pode baixar o Catfy por aqui.";
+      }
+    }
+    document.getElementById("downloadBtn").addEventListener("click", function(){
+      window.location.href = "download.html";
+    });
+  })();
+
+  /* Entrada suave das seções */
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting) { entry.target.classList.add("in"); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  /* Documentos legais em vistas próprias (#privacidade / #termos) */
+  var mainEl = document.querySelector("main");
+  var legalViews = {
+    privacidade: document.getElementById("view-privacidade"),
+    termos: document.getElementById("view-termos")
   };
-}
+  var legalTitles = {
+    privacidade: "Política de Privacidade — Catfy",
+    termos: "Termos de Uso — Catfy"
+  };
+  var homeTitle = document.title;
+  var openLegal = null;
+  var savedScroll = null;
+
+  function legalFromHash(hash) {
+    if (hash === "privacidade" || hash.indexOf("privacidade-") === 0) return "privacidade";
+    if (hash === "termos" || hash.indexOf("termos-") === 0) return "termos";
+    return null;
+  }
+
+  function showLegal(doc, hash, focusTitle) {
+    var alreadyOpen = openLegal === doc;
+    if (!openLegal) savedScroll = window.scrollY;
+    Object.keys(legalViews).forEach(function(key){
+      legalViews[key].hidden = key !== doc;
+    });
+    mainEl.hidden = true;
+    openLegal = doc;
+    document.title = legalTitles[doc];
+    var target = hash !== doc ? document.getElementById(hash) : null;
+    if (target && alreadyOpen) {
+      /* vista já aberta: a âncora do navegador rola até o tópico */
+    } else if (target) {
+      target.scrollIntoView({ behavior: "instant" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if (focusTitle) {
+        var heading = document.getElementById(doc + "-titulo");
+        if (heading) heading.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function showHome(hash) {
+    var wasLegal = !!openLegal;
+    Object.keys(legalViews).forEach(function(key){ legalViews[key].hidden = true; });
+    mainEl.hidden = false;
+    openLegal = null;
+    document.title = homeTitle;
+    if (!wasLegal) return;
+    var target = hash && hash !== "inicio" ? document.getElementById(hash) : null;
+    if (target) {
+      target.scrollIntoView();
+    } else if (savedScroll !== null) {
+      window.scrollTo({ top: savedScroll, behavior: "instant" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    savedScroll = null;
+  }
+
+  function routeLegal(focusTitle) {
+    var hash = window.location.hash.replace(/^#/, "");
+    var doc = legalFromHash(hash);
+    if (doc) showLegal(doc, hash, focusTitle);
+    else showHome(hash);
+  }
+
+  document.querySelectorAll("[data-legal-back]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (window.location.hash) window.location.hash = "inicio";
+      else showHome("inicio");
+    });
+  });
+  window.addEventListener("hashchange", function(){ routeLegal(true); });
+  routeLegal(false);
+})();
 </script>
 </body>
 </html>
