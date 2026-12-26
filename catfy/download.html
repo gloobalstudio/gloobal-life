@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar o Catfy para Android</title>
+<meta name="description" content="Download oficial e gratuito do Catfy 0.5.0 para Android.">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b10;color:#f5f5f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}
+main{max-width:440px;width:100%;text-align:center}
+h1{font-size:32px;margin:0 0 10px} p{color:#c7c7d1;line-height:1.55}
+button,a{display:block;width:100%;box-sizing:border-box;padding:16px 20px;border:0;border-radius:999px;font:inherit;font-weight:750;text-decoration:none;margin:14px 0;cursor:pointer}
+button{background:#f5f5f7;color:#0b0b10} a{background:#23232e;color:#f5f5f7}
+#status{min-height:48px} .small{font-size:14px;color:#9b9ba7}
+</style>
+</head>
+<body>
+<main>
+<h1>Baixar o Catfy</h1>
+<p>Versão 0.5.0 para Android, grátis e sem anúncios.</p>
+<p id="status" role="status">Preparando o download oficial…</p>
+<button id="download" type="button">Baixar catfy-0.5.0.apk</button>
+<a href="./">Voltar ao site do Catfy</a>
+<p class="small">O arquivo é conferido no seu navegador antes de baixar. Depois, abra o APK e permita a instalação quando o Android perguntar.</p>
+</main>
+<script>
+"use strict";
+var EXPECTED_SHA256 = "d8173a526a8c88686cd1bb2e0678a4178d72e04df32f22260be2cfdfdddf0344";
+var statusEl = document.getElementById("status");
+var button = document.getElementById("download");
+var blobUrl = "";
+function hex(buffer){return Array.from(new Uint8Array(buffer)).map(function(b){return b.toString(16).padStart(2,"0")}).join("")}
+async function prepare(){
+  try{
+    var parts = [];
+    for(var p=0;p<8;p++){
+      statusEl.textContent = "Preparando o download oficial… " + (p+1) + "/8";
+      var res = await fetch("download-parts/part-" + String(p).padStart(2,"0") + ".b64", {cache:"no-cache"});
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      parts.push(await res.text());
+    }
+    var text = parts.join("").replace(/\s+/g,"");
+    var binary = atob(text);
+    var bytes = new Uint8Array(binary.length);
+    for(var i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+    if(window.crypto && crypto.subtle){
+      var digest = hex(await crypto.subtle.digest("SHA-256", bytes));
+      if(digest !== EXPECTED_SHA256) throw new Error("conferência do arquivo falhou");
+    }
+    blobUrl = URL.createObjectURL(new Blob([bytes], {type:"application/vnd.android.package-archive"}));
+    statusEl.textContent = "Pronto. Se o download não começar sozinho, toque no botão.";
+    start();
+  }catch(e){
+    statusEl.textContent = "Não consegui preparar o download agora. Toque no botão para tentar de novo.";
+    button.disabled = false;
+  }
+}
+function start(){
+  if(!blobUrl){ prepare(); return; }
+  var a = document.createElement("a");
+  a.href = blobUrl; a.download = "catfy-0.5.0.apk";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+button.addEventListener("click", start);
+prepare();
+</script>
+</body>
+</html>
